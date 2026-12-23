@@ -46,7 +46,7 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
       <form className="entry-form" onSubmit={submit}>
         {!recovery && mode === 'signup' && <label>Display name<input required maxLength={80} value={name} onChange={e => setName(e.target.value)} autoComplete="name"/></label>}
         {!recovery && <label>Email address<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com"/></label>}
-        {(recovery || mode !== 'reset') && <label>Password<span className="password-field"><input type={visible?'text':'password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} autoComplete={recovery || mode==='signup'?'new-password':'current-password'}/>
+        {(recovery || mode !== 'reset') && <label>Password<span className="password-field"><input type={visible?'text':'password'} required minLength={recovery || mode==='signup' ? 12 : undefined} value={password} onChange={e => setPassword(e.target.value)} autoComplete={recovery || mode==='signup'?'new-password':'current-password'}/>
           <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={() => setVisible(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>}
         {!recovery && mode === 'signin' && <button type="button" className="text-button forgot" onClick={() => switchMode('reset')}>Forgot password?</button>}
         {error && <p className="form-error" role="alert">{error}</p>}
