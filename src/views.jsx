@@ -207,16 +207,28 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
     <div className="modal-actions"><button className="primary" onClick={() => openExpense(null, date)}><Plus size={16}/> Add expense</button></div>
   </Modal>;
 }
-function CategoryBars({ groups, spent, currency }) {
-  return <section className="report-category-bars" aria-label="Monthly spending by category">
+function CategoryWaffle({ groups, spent, currency }) {
+  const shares = groups.map(g => {
+    const exact = spent > 0 ? g.total / spent * 100 : 0;
+    return {...g, exact, blocks:Math.floor(exact)};
+  });
+  // Assign remaining squares to the largest fractional shares.
+  if (spent > 0 && shares.length) {
+    const ranked = [...shares].sort((a,b) => (b.exact-b.blocks) - (a.exact-a.blocks));
+    const remaining = 100 - shares.reduce((n,g) => n+g.blocks,0);
+    for (let i=0; i<remaining && i<ranked.length; i++) ranked[i].blocks++;
+  }
+  const squares = shares.flatMap(g => Array.from({length:g.blocks},() => g));
+  return <section className="report-category-breakdown" aria-label="Monthly spending by category">
     <h2>Spending breakdown</h2>
-    {groups.length && spent > 0 ? <div className="category-bars-list">{groups.map(g => {
-      const share = g.total / spent * 100;
-      return <div className="category-bar-row" key={g.id}>
-        <div><span>{g.name}</span><strong>{money(g.total,currency,2)} · {Math.round(share)}%</strong></div>
-        <div className="category-bar-track" aria-hidden="true"><span style={{width:share+'%',background:g.color || 'var(--purple)'}}/></div>
-      </div>;
-    })}</div> : <p className="muted-copy">No spending recorded this month.</p>}
+    <div className="category-waffle" aria-hidden="true">
+      {Array.from({length:100},(_,i) => <span key={i} style={squares[i] ? {background:squares[i].color || 'var(--purple)'} : undefined}
+        title={squares[i]?.name}/>)}
+    </div>
+    {shares.length > 0 && spent > 0 ? <div className="waffle-legend">{shares.map(g =>
+      <div key={g.id}><span className="legend-dot" style={{background:g.color || 'var(--purple)'}}/>
+        <span>{g.name}</span><strong>{money(g.total,currency,2)} · {g.blocks === 0 && g.exact > 0 ? '<1' : g.blocks}%</strong></div>)}</div> :
+      <p className="muted-copy">No spending recorded.</p>}
   </section>;
 }
 export function Reports({ data, onAction }) {
@@ -240,7 +252,7 @@ export function Reports({ data, onAction }) {
         <div className="report-summary"><div><small>Monthly total</small><strong>{money(t.spent,currency)}</strong></div>
           <div><small>Daily average</small><strong>{money(t.spent / averageDays,currency)}</strong></div>
           <div><small>Overall monthly average</small><strong>{money(overallAverage,currency)}</strong></div></div>
-        <CategoryBars groups={t.groups} spent={t.spent} currency={currency}/>
+        <CategoryWaffle groups={t.groups} spent={t.spent} currency={currency}/>
       </div>
       <ExpenseCalendar month={month} expenses={t.expenses} currency={currency}
         dailyLimit={data.settings.daily_limit} onSelect={setSelected} onShift={delta => {setMonth(shiftMonth(month,delta));setSelected('');}}/>
