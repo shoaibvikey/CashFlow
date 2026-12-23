@@ -23,7 +23,7 @@ Email and password sign-in, signup confirmation, password recovery and optional 
 
 Google and GitHub sign-in are available after configuring those providers in Supabase Authentication and setting `VITE_GOOGLE_AUTH_ENABLED=true` or `VITE_GITHUB_AUTH_ENABLED=true` at build time.
 
-The Supabase Site URL is set to `http://localhost:5173` for local development. For hosting, set it to the deployed HTTPS address and add that address to the redirect allow list under Authentication → URL Configuration. Add your local network address to that list if you want email links to return to a phone on your LAN. Configure an email provider for production delivery.
+The Supabase Site URL is set to `https://shoaibvikey.github.io/fintrack-web/`. The deployed address and local development addresses are in the redirect allow list under Authentication → URL Configuration. Add your local network address if it changes. Configure an email provider for production delivery.
 
 ## Features
 
@@ -48,6 +48,8 @@ Deploy the `dist` directory to a static host with the two public Supabase enviro
 ## GitHub Pages
 
 The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`. It can also be run from the Actions tab.
+
+Live site at [FinTrack Web](https://shoaibvikey.github.io/fintrack-web/).
 
 GitHub Pages requires a public repository on GitHub Free. Private repository Pages deployment requires a supporting paid plan. A Pages website is publicly accessible.
 
