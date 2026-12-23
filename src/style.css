@@ -149,7 +149,6 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .calendar-day.has-spend .calendar-amount { color: var(--purple-dark); font-weight: 700; }
 .calendar-amount.over-limit { color: #bf3c50 !important; }
 .calendar-compact { display: none; }
-.calendar-hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
 .daily-total { display: flex; flex-direction: column; gap: 3px; padding: 16px; border-radius: 12px; background: #f2efff; }
 .daily-total small, .daily-total span { color: var(--muted); font-size: 13px; }
 .daily-total strong { font-size: 29px; letter-spacing: -1px; }
@@ -393,7 +392,6 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 
 .report-insights { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,.75fr); align-items: start; gap: 24px; padding: 18px 0 22px; }
 .report-insights .report-summary { padding: 0; gap: 18px 28px; align-content: start; }
-.report-summary span { color: var(--muted); font-size: 11px; }
 .report-category-bars { border-left: 1px solid var(--line); padding-left: 20px; min-width: 0; }
 .report-category-bars h2 { font-size: 16px; margin: 0 0 10px; }
 .category-bars-list { display: grid; gap: 10px; max-height: 190px; overflow-y: auto; padding-right: 4px; }
