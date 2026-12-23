@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Brand, Modal } from './components';
 import { supabase } from './data';
+import { InstallButton } from './install';
 
 export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
   const [mode,setMode] = useState('signin'), [email,setEmail] = useState(''), [password,setPassword] = useState('');
@@ -59,6 +60,7 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
         </div>}
       {!recovery && <div className="auth-switch">{mode==='signin'?'New to CashFlow? ': 'Already have an account? '}<button className="text-button" onClick={() => switchMode(mode==='signin'?'signup':'signin')}>{mode==='signin'?'Create account':'Sign in'}</button></div>}
       {!recovery && onDemo && <button className="demo-link" onClick={onDemo}>Explore the demo workspace</button>}
+      {!recovery && <InstallButton variant="auth"/>}
     </div></section>
   </main>;
 }

@@ -7,6 +7,7 @@ import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
 import { Profile } from './personal';
 import { PageSkeleton, SkeletonShell } from './skeleton';
+import './install';
 import './style.css';
 
 const pages = [
@@ -188,5 +189,14 @@ function AccountMenu({demo,action,signOut,navigate}) {
     {!demo && <button onClick={() => action('mfa')}><ShieldCheck size={17}/> Two-factor security</button>}
     <button onClick={signOut}><LogOut size={17}/>{demo?'Go to sign in':'Sign out'}</button>
   </div>;
+}
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const registerWorker = () => {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {
+      // Installation may be unavailable in private browsing or restricted environments.
+    });
+  };
+  if (document.readyState === 'complete') registerWorker();
+  else window.addEventListener('load', registerWorker, { once: true });
 }
 createRoot(document.getElementById('root')).render(<App/>);

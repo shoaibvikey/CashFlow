@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { CalendarDays, Check, ChevronRight, Moon, Plus, ShieldCheck, SlidersHorizontal, Sun, Target, Wallet } from 'lucide-react';
 import { CategoryBadge, Modal, money } from './components';
 import { displayDate, id, localDate } from './data';
+import { InstallButton } from './install';
 
 const accents = ['#6554d9','#2563b8','#167c72','#a33c75','#a25817'];
 const cardOptions = [['bills','Upcoming payments'],['goals','Savings goals'],['weekly','Weekly summary'],['recent','Recent expenses']];
@@ -51,6 +52,7 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
       <button onClick={() => onAction('settings')}><Wallet size={19}/> Financial settings <ChevronRight size={18}/></button>
       <button onClick={() => onAction('categories')}><SlidersHorizontal size={19}/> Manage categories <ChevronRight size={18}/></button>
       {!demo && <button onClick={() => onAction('mfa')}><ShieldCheck size={19}/> Two-factor security <ChevronRight size={18}/></button>}
+      <InstallButton/>
       <button onClick={signOut}>{demo?'Go to sign in':'Sign out'} <ChevronRight size={18}/></button>
     </section>
   </>;

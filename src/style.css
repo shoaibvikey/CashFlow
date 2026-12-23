@@ -294,6 +294,7 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .personal-form > .primary { justify-self: start; }
 .profile-links { max-width: 680px; }
 .profile-links h2 { margin-bottom: 10px; }
+.install-button { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; }
 .profile-links button, .goal-row, .mobile-list-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-top: 1px solid var(--line); padding: 13px 0; }
 .profile-links button svg:last-child, .goal-row > svg:last-child { margin-left: auto; }
 .goal-info { flex: 1; display: grid; gap: 6px; min-width: 0; }
