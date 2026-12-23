@@ -4,7 +4,7 @@ import { displayDate, localDate, palette } from './data';
 
 export function Brand() {
   return <div className="brand"><span className="brand-mark">
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 24v-7m7 7V12m7 12v-8m4-7 4-4m-6 0h6v6" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" width="39" height="39"/>
   </span><span>CashFlow<span className="brand-dot">.</span></span></div>;
 }
 export function CategoryIcon({ name = '', size = 19 }) {

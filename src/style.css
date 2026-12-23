@@ -25,8 +25,8 @@ svg { flex-shrink: 0; }
 .sidebar { width: 228px; flex: 0 0 228px; height: 100vh; position: sticky; top: 0; background: #fbfbfe; border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 5; }
 .sidebar-brand { height: 78px; display: flex; align-items: center; padding: 0 21px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 29px; font-weight: 780; letter-spacing: -1.7px; color: #28233f; white-space: nowrap; }
-.brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(145deg,#8270f2,#5541c8); box-shadow: 0 4px 10px #6753d92b; }
-.brand-mark svg { width: 31px; height: 31px; }
+.brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 10px; box-shadow: 0 4px 10px #4030ad30; flex-shrink: 0; }
+.brand-mark img { display: block; width: 100%; height: 100%; }
 .brand-dot { color: var(--purple); }
 .sidebar-scroll { padding: 30px 14px; flex: 1; overflow: auto; }
 .nav-list { display: flex; flex-direction: column; gap: 4px; }
