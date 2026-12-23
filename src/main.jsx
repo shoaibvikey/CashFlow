@@ -6,6 +6,7 @@ import { Brand, CategoryManager, EntryForm, Modal } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
 import { Profile } from './personal';
+import { PageSkeleton, SkeletonShell } from './skeleton';
 import './style.css';
 
 const pages = [
@@ -129,12 +130,12 @@ function App() {
     if (error) setToast(error.message);
     else { setPage('Overview'); setData(emptyData()); }
   }
-  if (!authReady) return <main className="center-page">Loading CashFlow…</main>;
+  if (!authReady) return <SkeletonShell page={page}/>;
   if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); setToast('Password updated'); }}/>;
   if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); setPage('Overview'); }}/>;
   if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setAuthCheck(n => n+1)} onSignOut={signOut}/>;
   if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setAuthCheck(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
-  if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <main className="center-page">Verifying session…</main>;
+  if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <SkeletonShell page={page}/>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   const props = {data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
@@ -157,7 +158,7 @@ function App() {
     <div className="main-area">
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
-          !loaded || loadedOwner.current !== owner ? <div className="loading">Loading your workspace…</div> : <View key={page} {...props}/>}
+          !loaded || loadedOwner.current !== owner ? <PageSkeleton page={page}/> : <View key={page} {...props}/>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">{[

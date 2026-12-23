@@ -1,0 +1,56 @@
+body { margin: 0; }
+.skeleton-shell *, .skeleton-page * { box-sizing: border-box; }
+.skeleton-shell { display: flex; min-height: 100vh; }
+.skeleton-sidebar { width: 228px; flex: 0 0 228px; border-right: 1px solid var(--line,#e6e5ef); background: var(--skeleton-panel,#fbfbfe); padding: 18px 14px; }
+.skeleton-brand, .skeleton-nav, .skeleton-row, .skeleton-card, .skeleton-hero, .skeleton-cards, .skeleton-columns, .skeleton-row-copy, .skeleton-heading, .skeleton-rows { display: flex; }
+.skeleton-brand, .skeleton-nav, .skeleton-row { align-items: center; gap: 12px; }
+.skeleton-brand { height: 60px; padding: 0 7px; border-bottom: 1px solid var(--line,#e6e5ef); margin-bottom: 25px; }
+.skeleton-nav { padding: 12px; margin: 4px 0; }
+.skeleton-main { min-width: 0; flex: 1; max-width: 1390px; margin: 0 auto; padding: 34px 40px 48px; }
+.skeleton-page, .skeleton-heading, .skeleton-row-copy, .skeleton-rows { display: flex; flex-direction: column; }
+.skeleton-page { gap: 18px; }
+.skeleton-heading { gap: 10px; margin-bottom: 5px; }
+.skeleton-row-copy { flex: 1; gap: 9px; min-width: 0; }
+.skeleton-bone { display: block; position: relative; overflow: hidden; flex: none; border-radius: 6px; background: var(--skeleton-base,#e5e3ee); }
+.skeleton-bone::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg,transparent,var(--skeleton-shine,#f6f5fa),transparent); animation: cashflow-shimmer 1.5s ease-in-out infinite; }
+@keyframes cashflow-shimmer { 100% { transform: translateX(100%); } }
+.skeleton-line { width: min(120px,85%); height: 12px; }
+.skeleton-short { width: 72px; height: 11px; }
+.skeleton-tiny { width: 22px; height: 9px; }
+.skeleton-icon { width: 36px; height: 36px; border-radius: 10px; }
+.skeleton-amount { width: 54px; height: 15px; }
+.skeleton-title { width: 170px; height: 32px; }
+.skeleton-subtitle { width: 170px; height: 13px; }
+.skeleton-value { width: 100px; height: 20px; }
+.skeleton-hero-value { width: 175px; height: 37px; }
+.skeleton-hero { min-height: 230px; padding: 26px; gap: 20px; align-items: center; border-radius: 18px; background: #39335d; --skeleton-base: #504777; --skeleton-shine: #685b91; }
+.skeleton-chart { display: flex; align-items: end; gap: 7px; height: 110px; flex: 1; }
+.skeleton-chart > span { flex: 1; height: 45%; }
+.skeleton-chart > span:nth-child(3n) { height: 70%; }
+.skeleton-chart > span:nth-child(4n) { height: 90%; }
+.skeleton-cards, .skeleton-columns { gap: 14px; }
+.skeleton-card { background: var(--skeleton-panel,white); border: 1px solid var(--line,#e6e5ef); border-radius: 15px; padding: 20px; min-width: 0; gap: 14px; }
+.skeleton-stack { flex-direction: column; }
+.skeleton-cards > .skeleton-card { flex: 1; align-items: center; }
+.skeleton-columns > .skeleton-card { flex: 1; flex-direction: column; }
+.skeleton-columns > .skeleton-card:first-child { flex: 2; }
+.skeleton-row { border-top: 1px solid var(--line,#e6e5ef); padding: 12px 0; }
+.skeleton-circle { width: min(150px,70%); aspect-ratio: 1; border-radius: 50%; margin: 10px auto; }
+.skeleton-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); width: 100%; gap: 1px; background: var(--line,#e6e5ef); }
+.skeleton-calendar > div { background: var(--skeleton-panel,white); min-height: 65px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; }
+[data-theme=dark] { --skeleton-panel: #242335; --skeleton-base: #38364c; --skeleton-shine: #49455f; }
+@media (max-width: 1100px) {
+  .skeleton-sidebar { width: 200px; flex-basis: 200px; }
+  .skeleton-main { padding: 28px 24px 40px; }
+}
+@media (max-width: 760px) {
+  .skeleton-sidebar, .skeleton-chart { display: none; }
+  .skeleton-main { padding: 23px 15px 90px; }
+  .skeleton-hero { min-height: 150px; padding: 20px; }
+  .skeleton-cards, .skeleton-columns { flex-direction: column; gap: 9px; }
+  .skeleton-card { padding: 14px; }
+  .skeleton-calendar > div { min-height: 44px; padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone::after { animation: none; }
+}
