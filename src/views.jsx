@@ -178,6 +178,7 @@ function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect, onSh
   </div>;
 }
 function DayBreakdown({ date, expenses, categories, currency, onClose, onAction }) {
+  const [allCategories,setAllCategories] = useState(false);
   const groups = new Map();
   expenses.forEach(e => groups.set(e.category_id, (groups.get(e.category_id) || 0) + Number(e.amount || 0)));
   const breakdown = [...groups].map(([id, total]) => ({ category: categories.find(c => c.id === id), id, total }))
@@ -192,9 +193,9 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
       <span>{expenses.length} {expenses.length === 1 ? 'transaction' : 'transactions'}</span></div>
     {breakdown.length ? <>
       <h3 className="breakdown-title">By category</h3>
-      <div className="daily-categories">{breakdown.map(g => <div key={g.id}>
-        <CategoryBadge category={g.category}/><strong>{money(g.total, currency, 2)}</strong>
-      </div>)}</div>
+      <CategoryWaffle groups={breakdown.map(g => ({...g, name:g.category?.name || 'Uncategorized', color:g.category?.color}))}
+        spent={sum(expenses)} currency={currency} onOpen={() => setAllCategories(v => !v)}
+        expanded={allCategories} label="Daily category heatmap"/>
       <h3 className="breakdown-title">Transactions</h3>
       <div className="day-transactions">{[...expenses].sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).map(e => {
         const category = categories.find(c => c.id === e.category_id);
@@ -207,7 +208,7 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
     <div className="modal-actions"><button className="primary" onClick={() => openExpense(null, date)}><Plus size={16}/> Add expense</button></div>
   </Modal>;
 }
-function CategoryWaffle({ groups, spent, currency }) {
+function CategoryWaffle({ groups, spent, currency, onOpen, expanded = false, label = 'Category heatmap' }) {
   const shares = groups.map(g => {
     const exact = spent > 0 ? g.total / spent * 100 : 0;
     return {...g, exact, blocks:Math.floor(exact)};
@@ -219,22 +220,23 @@ function CategoryWaffle({ groups, spent, currency }) {
     for (let i=0; i<remaining && i<ranked.length; i++) ranked[i].blocks++;
   }
   const squares = shares.flatMap(g => Array.from({length:g.blocks},() => g));
-  return <section className="report-category-breakdown" aria-label="Monthly spending by category">
-    <h2>Spending breakdown</h2>
-    <div className="waffle-content">
-      <div className="category-waffle" aria-hidden="true">
+  const grid = <span className="category-waffle" aria-hidden="true">
         {Array.from({length:100},(_,i) => <span key={i} style={squares[i] ? {background:squares[i].color || 'var(--purple)'} : undefined}
           title={squares[i]?.name}/>)}
-      </div>
-      {shares.length > 0 && spent > 0 ? <div className="waffle-legend">{shares.map(g =>
+      </span>;
+  return <div className="waffle-content">
+      {onOpen && spent > 0 ? <button className="waffle-button" onClick={onOpen} aria-expanded={expanded || undefined}
+        aria-label={label + (expanded ? ', hide categories' : ', view all categories')}>{grid}
+        {shares.length > 4 && <small>{expanded ? 'Show top four' : 'View all categories'}</small>}</button> : grid}
+      {shares.length > 0 && spent > 0 ? <div className="waffle-legend">{(expanded ? shares : shares.slice(0,4)).map(g =>
         <div key={g.id}><span className="legend-dot" style={{background:g.color || 'var(--purple)'}}/>
-          <span>{g.name}</span><strong>{money(g.total,currency,2)} · {g.blocks === 0 && g.exact > 0 ? '<1' : g.blocks}%</strong></div>)}</div> :
+          <span>{g.name}</span><strong>{money(g.total,currency,2)} · {g.exact < 1 && g.exact > 0 ? '<1' : Math.round(g.exact)}%</strong></div>)}</div> :
         <p className="muted-copy">No spending recorded.</p>}
-    </div>
-  </section>;
+    </div>;
 }
 export function Reports({ data, onAction }) {
   const [month,setMonth] = useState(localDate().slice(0,7)), [selected,setSelected] = useState('');
+  const [showBreakdown,setShowBreakdown] = useState(false);
   const closeDay = useCallback(() => setSelected(''), []);
   const t = totals(data,month), currency = data.settings.currency;
   const months = new Set(data.expenses.map(e => e.date.slice(0,7))).size;
@@ -254,13 +256,20 @@ export function Reports({ data, onAction }) {
         <div className="report-summary"><div><small>Monthly total</small><strong>{money(t.spent,currency)}</strong></div>
           <div><small>Daily average</small><strong>{money(t.spent / averageDays,currency)}</strong></div>
           <div><small>Overall monthly average</small><strong>{money(overallAverage,currency)}</strong></div></div>
-        <CategoryWaffle groups={t.groups} spent={t.spent} currency={currency}/>
+        <section className="report-category-breakdown" aria-label="Monthly spending by category">
+          <h2>Spending breakdown</h2>
+          <CategoryWaffle groups={t.groups} spent={t.spent} currency={currency} onOpen={() => setShowBreakdown(true)}/>
+        </section>
       </div>
       <ExpenseCalendar month={month} expenses={t.expenses} currency={currency}
         dailyLimit={data.settings.daily_limit} onSelect={setSelected} onShift={delta => {setMonth(shiftMonth(month,delta));setSelected('');}}/>
     </section>
     {selected && <DayBreakdown date={selected} expenses={selectedRows} categories={data.categories}
       currency={currency} onClose={closeDay} onAction={onAction}/>}
+    {showBreakdown && <Modal title="Spending breakdown" subtitle={monthLabel(month)} onClose={() => setShowBreakdown(false)} wide>
+      <div className="daily-total"><small>Monthly total</small><strong>{money(t.spent,currency,2)}</strong></div>
+      <CategoryWaffle groups={t.groups} spent={t.spent} currency={currency} expanded/>
+    </Modal>}
   </>;
 }
 export function FixedBills({ data, onAction }) {

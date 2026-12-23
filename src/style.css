@@ -400,9 +400,13 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .waffle-content { display: grid; gap: 8px 14px; align-items: center; }
 .category-waffle { display: grid; grid-template-columns: repeat(20,minmax(0,1fr)); gap: 3px; max-width: 280px; }
 .category-waffle > span { aspect-ratio: 1; background: var(--soft); border-radius: 2px; }
-.waffle-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; max-height: 125px; overflow-y: auto; }
-.waffle-legend > div { display: flex; align-items: center; gap: 5px; font-size: 12px; min-width: 0; }
-.waffle-legend strong { font-size: 11px; white-space: nowrap; }
+.waffle-button { display: block; width: min(100%,280px); padding: 0; border-radius: 5px; text-align: left; }
+.waffle-button:hover { opacity: .85; }
+.waffle-button small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+.waffle-button:focus-visible { outline: 2px solid var(--purple); outline-offset: 4px; }
+.waffle-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.waffle-legend > div { display: flex; align-items: center; gap: 5px; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.waffle-legend strong { font-size: 11px; }
 @container (min-width: 460px) {
   .waffle-content { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
   .waffle-legend { display: grid; align-content: start; }
