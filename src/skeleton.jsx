@@ -21,7 +21,7 @@ function Calendar() {
 }
 export function PageSkeleton({ page = 'Overview' }) {
   return <div className="skeleton-page" role="status" aria-label="Loading workspace" aria-busy="true">
-    <div className="skeleton-heading"><Bone shape="heading"/><Bone shape="subtitle"/></div>
+    <div className="skeleton-heading"><Bone shape="heading"/></div>
     {page === 'Reports' ? <><Cards/><Calendar/></> :
       page === 'Overview' ? <>
         <div className="skeleton-hero"><div className="skeleton-row-copy"><Bone shape="short"/><Bone shape="hero-value"/><Bone shape="subtitle"/></div>

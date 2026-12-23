@@ -21,10 +21,10 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
     catch (err) { setError(err.message || 'Could not save preferences.'); }
   }
   return <>
-    <div className="page-heading"><div><h1>Profile</h1><p>Make CashFlow feel like yours.</p></div></div>
+    <div className="page-heading"><div><h1>Profile</h1></div></div>
     <form onSubmit={save} className="personal-form profile-grid">
       <section className="panel profile-card profile-appearance">
-      <div className="panel-heading"><div><h2>Appearance</h2><p>Personalize your workspace</p></div><SlidersHorizontal size={21}/></div>
+      <div className="panel-heading"><div><h2>Appearance</h2></div><SlidersHorizontal size={21}/></div>
       <label>Display name<input maxLength={50} value={draft.displayName} onChange={e => setDraft({...draft,displayName:e.target.value})} placeholder="Your name"/></label>
       <fieldset><legend>Theme</legend><div className="preference-options">{[['light','Light',Sun],['dark','Dark',Moon]].map(([v,label,Icon]) =>
         <button type="button" key={v} aria-pressed={draft.theme===v} onClick={() => setDraft({...draft,theme:v})}><Icon size={18}/>{label}</button>)}</div></fieldset>
@@ -32,12 +32,12 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
         aria-label={'Accent ' + c} aria-pressed={draft.accent===c} onClick={() => setDraft({...draft,accent:c})}/>)}</div></fieldset>
       </section>
       <section className="panel profile-card profile-dashboard">
-      <div className="panel-heading"><div><h2>Mobile dashboard</h2><p>Choose which cards appear on your phone</p></div></div>
+      <div className="panel-heading"><div><h2>Mobile dashboard</h2></div></div>
       <fieldset><legend className="sr-only">Dashboard cards</legend>{cardOptions.map(([key,label]) => <label className="toggle-row" key={key}>
         <span>{label}</span><input type="checkbox" checked={!draft.hiddenCards.includes(key)} onChange={() => toggle('hiddenCards',key)}/></label>)}</fieldset>
       </section>
       <section className="panel profile-card profile-favorites">
-      <fieldset><legend>Favorite categories</legend><p className="form-hint">Favorites appear first when adding an expense.</p>
+      <fieldset><legend>Favorite categories</legend>
         <div className="preference-options">{data.categories.filter(c => !c.archived).map(c => <button type="button" key={c.id}
           aria-pressed={draft.favoriteCategories.includes(c.id)} onClick={() => toggle('favoriteCategories',c.id)}>{c.name}</button>)}</div></fieldset>
       </section>
@@ -73,7 +73,7 @@ export function Goals({ data, saveSettings, busy }) {
     }
     persist(editing.id ? goals.map(g => g.id===editing.id ? goal : g) : [...goals,goal]);
   }
-  return <section className="panel spaced goals-panel"><div className="panel-heading"><div><h2>Savings goals</h2><p>Track progress toward what matters to you.</p></div>
+  return <section className="panel spaced goals-panel"><div className="panel-heading"><div><h2>Savings goals</h2></div>
     <button className="secondary" onClick={() => setEditing({})}><Plus size={16}/> Goal</button></div>
     {goals.length ? goals.map(g => <button className="goal-row" key={g.id} onClick={() => setEditing(g)}>
       <span className="metric-icon violet"><Target size={20}/></span><span className="goal-info"><strong>{g.name}</strong>

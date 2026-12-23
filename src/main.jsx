@@ -167,7 +167,7 @@ function App() {
     ].map(([target,label,Icon]) => <button key={target} className={page===target?'active':''}
       aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={21}/><span>{label}</span></button>)}</nav>
     <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={25}/></button>
-    {modal && modal.type === 'categories' && <Modal title="Manage categories" subtitle="Organize your expense categories." onClose={close}>
+    {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
       <CategoryManager categories={data.categories} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?

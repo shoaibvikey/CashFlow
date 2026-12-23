@@ -34,7 +34,7 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
   function switchMode(next) { setMode(next); setError(''); setNotice(''); setPassword(''); }
   return <main className="auth-page">
     <section className="auth-story"><Brand/><div className="auth-story-content">
-      <h1>Clarity for every expense.</h1><p>Track expenses, plan your budget and understand where your money goes.</p>
+      <h1>Clarity for every expense.</h1>
       <div className="auth-preview"><div className="auth-preview-header"><strong>CashFlow workspace</strong><ShieldCheck size={19}/></div>
         {['Track daily expenses','Review spending reports','Plan bills and savings'].map(t => <div className="auth-preview-row" key={t}><span><Check size={15}/></span>{t}</div>)}
       </div>
@@ -42,7 +42,6 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
     <section className="auth-form-area"><div className="auth-form">
       <div className="auth-lock"><LockKeyhole size={22}/></div>
       <h2>{recovery ? 'Set a new password' : mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset password' : 'Welcome back'}</h2>
-      <p>{recovery ? 'Choose a password to finish recovery.' : mode === 'signup' ? 'Create an account to sync your finances across devices.' : mode === 'reset' ? 'Enter your email to receive a reset link.' : 'Sign in to your CashFlow workspace.'}</p>
       <form className="entry-form" onSubmit={submit}>
         {!recovery && mode === 'signup' && <label>Display name<input required maxLength={80} value={name} onChange={e => setName(e.target.value)} autoComplete="name"/></label>}
         {!recovery && <label>Email address<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com"/></label>}

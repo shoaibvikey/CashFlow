@@ -53,7 +53,7 @@ export function Breakdown({ groups, spent, currency }) {
     const start = position; position += g.total / spent * 100;
     return g.color + ' ' + start + '% ' + position + '%';
   }).join(', ');
-  return <section className="panel breakdown"><div className="panel-heading"><div><h2>Spending breakdown</h2><p>By category this month</p></div></div>
+  return <section className="panel breakdown"><div className="panel-heading"><div><h2>Spending breakdown</h2></div></div>
     {spent > 0 ? <><div className="donut" style={{ background: 'conic-gradient(' + stops + ')' }}><div><small>Total spent</small><strong>{money(spent,currency)}</strong></div></div>
       <div className="legend">{groups.map(g => <div key={g.id}><span className="legend-dot" style={{ background: g.color }}/><span>{g.name}</span><strong>{Math.round(g.total / spent * 100)}%</strong></div>)}</div></> :
       <Empty title="No spending yet">Your category breakdown will appear here.</Empty>}
@@ -67,7 +67,7 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
   return <>
     <MobileOverview data={data} onAction={onAction} navigate={navigate} name={name} preferences={preferences}/>
     <div className="desktop-overview">
-    <div className="page-heading"><div><h1>Overview</h1><p>Your finances at a glance.</p></div>
+    <div className="page-heading"><div><h1>Overview</h1></div>
       <button className="primary" onClick={() => onAction('expense')}><Plus size={19}/> Add expense</button></div>
     <section className="hero">
       <div className="hero-copy"><div className="hero-label"><Wallet size={16}/> Available to spend</div>
@@ -83,7 +83,7 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
       <Metric icon={Target} tone="teal" label="Safe daily spend" value={money(t.safe,currency)} detail="For the rest of the month"/>
     </div>
     <div className="overview-grid">
-      <section className="panel recent"><div className="panel-heading"><div><h2>Recent expenses</h2><p>Your latest transactions</p></div><LinkButton onClick={() => navigate('Expenses')}>View all</LinkButton></div>
+      <section className="panel recent"><div className="panel-heading"><div><h2>Recent expenses</h2></div><LinkButton onClick={() => navigate('Expenses')}>View all</LinkButton></div>
         <ExpenseTable expenses={recent} categories={data.categories} currency={currency} onEdit={e => onAction('expense',e)} compact/>
       </section>
       <Breakdown groups={t.groups} spent={t.spent} currency={currency}/>
@@ -103,7 +103,7 @@ function QuickEntry({ data, onQuickAdd, onAction }) {
     } catch (err) { setError(err.message || 'Could not save expense.'); }
   }
   return <section className="panel quick-entry">
-    <div className="panel-heading"><div><h2>Daily entry</h2><p>Log an amount for each category</p></div>
+    <div className="panel-heading"><div><h2>Daily entry</h2></div>
       <div className="segmented"><button className={date===localDate()?'selected':''} onClick={() => setDate(localDate())}>Today</button>
         <button className={date===dateOffset(-1)?'selected':''} onClick={() => setDate(dateOffset(-1))}>Yesterday</button></div></div>
     {categories.map(c => <form className="quick-row" key={c.id} onSubmit={e => save(e,c)}>
@@ -120,10 +120,10 @@ export function Expenses({ data, onAction, onQuickAdd }) {
     ((e.note || '') + ' ' + (data.categories.find(c => c.id === e.category_id)?.name || '')).toLowerCase().includes(search.toLowerCase()))
     .sort((a,b) => b.date.localeCompare(a.date));
   return <>
-    <div className="page-heading"><div><h1>Expenses</h1><p>Review and manage your daily spending.</p></div>
+    <div className="page-heading"><div><h1>Expenses</h1></div>
       <div className="inline-actions"><button className="secondary" onClick={() => onAction('categories')}><ListFilter size={17}/> Categories</button><button className="primary" onClick={() => onAction('expense')}><Plus size={18}/> Add expense</button></div></div>
     <QuickEntry data={data} onQuickAdd={onQuickAdd} onAction={onAction}/>
-    <section className="panel spaced"><div className="panel-heading"><div><h2>Expense history</h2><p>Search and filter transactions</p></div></div><div className="filters">
+    <section className="panel spaced"><div className="panel-heading"><div><h2>Expense history</h2></div></div><div className="filters">
       <input aria-label="Search expenses" placeholder="Search expenses" value={search} onChange={e => setSearch(e.target.value)}/>
       <input aria-label="Filter month" type="month" value={month} onChange={e => setMonth(e.target.value)}/>
       <select aria-label="Filter category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -188,7 +188,7 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
     onAction('expense', item, day);
   }
   return <Modal title={displayDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-    subtitle="Daily expense breakdown" onClose={onClose} wide>
+    onClose={onClose} wide>
     <div className="daily-total"><small>Total spent</small><strong>{money(sum(expenses), currency, 2)}</strong>
       <span>{expenses.length} {expenses.length === 1 ? 'transaction' : 'transactions'}</span></div>
     {breakdown.length ? <>
@@ -280,14 +280,14 @@ export function Reports({ data, onAction }) {
 export function FixedBills({ data, onAction }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   return <>
-    <div className="page-heading"><div><h1>Fixed bills</h1><p>Manage recurring bills and loan installments.</p></div>
+    <div className="page-heading"><div><h1>Fixed bills</h1></div>
       <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
     <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Monthly bills" value={money(sum(data.bills),currency)} detail={data.bills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Active loan payments" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/></div>
-    <section className="panel"><div className="panel-heading"><div><h2>Recurring bills</h2><p>Included in your monthly commitments</p></div></div>
+    <section className="panel"><div className="panel-heading"><div><h2>Recurring bills</h2></div></div>
       {data.bills.length ? data.bills.map(b => <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span><div className="item-copy"><strong>{b.name}</strong><small>{b.due_day?'Monthly · Day ' + b.due_day:'Monthly bill'}</small></div><b>{money(b.amount,currency,2)}</b><button className="text-button" onClick={() => onAction('bill',b)}>Edit</button></div>) : <Empty title="No recurring bills">Add rent, subscriptions or other monthly bills.</Empty>}
     </section>
-    <section className="panel spaced"><div className="panel-heading"><div><h2>Loans</h2><p>Installments are included while active</p></div><button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
+    <section className="panel spaced"><div className="panel-heading"><div><h2>Loans</h2></div><button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
       {data.loans.length ? data.loans.map(l => <div className="item-row" key={l.id}><span className="metric-icon blue"><Landmark size={18}/></span><div className="item-copy"><strong>{l.name}</strong><small>{loanStatus(l,month)} · {l.installments} installments · {displayDate(l.start_date)}</small></div><b>{money(l.amount,currency,2)}</b><button className="text-button" onClick={() => onAction('loan',l)}>Edit</button></div>) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
     </section>
   </>;
@@ -296,14 +296,14 @@ export function Budget({ data, onAction, saveSettings, busy }) {
   const currency = data.settings.currency, t = totals(data,localDate().slice(0,7));
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
-    <div className="page-heading"><div><h1>Budget planner</h1><p>Plan your income with the 50/30/20 rule.</p></div>
+    <div className="page-heading"><div><h1>Budget planner</h1></div>
       <button className="primary" onClick={() => onAction('settings')}><Settings2 size={17}/> Financial settings</button></div>
-    <section className="panel"><div className="panel-heading"><div><h2>Monthly income</h2><p>Your budget starts here</p></div><CircleDollarSign size={22}/></div>
+    <section className="panel"><div className="panel-heading"><div><h2>Monthly income</h2></div><CircleDollarSign size={22}/></div>
       <strong className="budget-income">{money(t.salary,currency)}</strong>
       <div className="budget-bar">{buckets.map(([name,ratio,color]) => <span key={name} style={{width:ratio*100+'%',background:color}}/>)}</div>
       <div className="budget-buckets">{buckets.map(([name,ratio,color]) => <div key={name}><span className="legend-dot" style={{background:color}}/><small>{name} · {ratio*100}%</small><strong>{money(t.salary*ratio,currency)}</strong></div>)}</div>
     </section>
-    <section className="panel spaced"><div className="panel-heading"><div><h2>Action plan</h2><p>Based on your current budget</p></div><Sparkles size={22}/></div>
+    <section className="panel spaced"><div className="panel-heading"><div><h2>Action plan</h2></div><Sparkles size={22}/></div>
       <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Set aside ' + money(t.salary*.2,currency) + ' for savings each month.' : 'Set your monthly income in financial settings to calculate your budget.'}</p></div>
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
