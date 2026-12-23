@@ -424,6 +424,28 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .transactions-toggle small { color: var(--muted); font-size: 12px; font-weight: 500; }
 .expanded-chevron { transform: rotate(90deg); }
 .day-transactions[hidden] { display: none; }
+
+.personal-form.profile-grid { max-width: none; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 16px; align-items: stretch; }
+.profile-card { min-width: 0; }
+.profile-appearance, .profile-dashboard { display: grid; align-content: start; gap: 16px; }
+.profile-card .panel-heading { margin: 0; }
+.profile-appearance fieldset { display: grid; gap: 4px; }
+.profile-dashboard .toggle-row { border-top: 1px solid var(--line); padding: 12px 0; }
+.profile-dashboard .toggle-row:last-child { padding-bottom: 0; }
+.profile-favorites, .profile-save { grid-column: 1 / -1; }
+.profile-favorites legend { font-size: 18px; letter-spacing: -.4px; }
+.profile-favorites .form-hint { margin: 0 0 12px; }
+.profile-save { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; }
+.profile-links { max-width: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
+.profile-links h2 { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .personal-form.profile-grid, .profile-links { grid-template-columns: minmax(0,1fr); }
+  .profile-save { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .personal-form.profile-grid { gap: 12px; }
+  .profile-save .primary { width: 100%; }
+}
 .modal-wide { width: min(100%,640px); }
 .day-transactions { display: grid; }
 .day-transaction { display: flex; align-items: center; gap: 10px; text-align: left; border-top: 1px solid var(--line); padding: 12px 0; width: 100%; }

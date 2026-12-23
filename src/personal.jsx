@@ -22,20 +22,29 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
   }
   return <>
     <div className="page-heading"><div><h1>Profile</h1><p>Make CashFlow feel like yours.</p></div></div>
-    <form onSubmit={save} className="panel personal-form">
-      <div className="panel-heading"><div><h2>Appearance & preferences</h2><p>Saved with your workspace</p></div><SlidersHorizontal size={21}/></div>
+    <form onSubmit={save} className="personal-form profile-grid">
+      <section className="panel profile-card profile-appearance">
+      <div className="panel-heading"><div><h2>Appearance</h2><p>Personalize your workspace</p></div><SlidersHorizontal size={21}/></div>
       <label>Display name<input maxLength={50} value={draft.displayName} onChange={e => setDraft({...draft,displayName:e.target.value})} placeholder="Your name"/></label>
       <fieldset><legend>Theme</legend><div className="preference-options">{[['light','Light',Sun],['dark','Dark',Moon]].map(([v,label,Icon]) =>
         <button type="button" key={v} aria-pressed={draft.theme===v} onClick={() => setDraft({...draft,theme:v})}><Icon size={18}/>{label}</button>)}</div></fieldset>
       <fieldset><legend>Accent color</legend><div className="swatches">{accents.map(c => <button type="button" key={c} style={{background:c}}
         aria-label={'Accent ' + c} aria-pressed={draft.accent===c} onClick={() => setDraft({...draft,accent:c})}/>)}</div></fieldset>
+      </section>
+      <section className="panel profile-card profile-dashboard">
+      <div className="panel-heading"><div><h2>Mobile dashboard</h2><p>Choose which cards appear on your phone</p></div></div>
+      <fieldset><legend className="sr-only">Dashboard cards</legend>{cardOptions.map(([key,label]) => <label className="toggle-row" key={key}>
+        <span>{label}</span><input type="checkbox" checked={!draft.hiddenCards.includes(key)} onChange={() => toggle('hiddenCards',key)}/></label>)}</fieldset>
+      </section>
+      <section className="panel profile-card profile-favorites">
       <fieldset><legend>Favorite categories</legend><p className="form-hint">Favorites appear first when adding an expense.</p>
         <div className="preference-options">{data.categories.filter(c => !c.archived).map(c => <button type="button" key={c.id}
           aria-pressed={draft.favoriteCategories.includes(c.id)} onClick={() => toggle('favoriteCategories',c.id)}>{c.name}</button>)}</div></fieldset>
-      <fieldset><legend>Mobile dashboard cards</legend>{cardOptions.map(([key,label]) => <label className="toggle-row" key={key}>
-        <span>{label}</span><input type="checkbox" checked={!draft.hiddenCards.includes(key)} onChange={() => toggle('hiddenCards',key)}/></label>)}</fieldset>
+      </section>
+      <div className="profile-save">
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-notice" role="status">{message}</p>}
       <button className="primary" disabled={busy}><Check size={17}/> Save preferences</button>
+      </div>
     </form>
     <section className="panel spaced profile-links"><h2>Workspace settings</h2>
       <button onClick={() => navigate('Fixed bills')}><CalendarDays size={19}/> Fixed bills & loans <ChevronRight size={18}/></button>
