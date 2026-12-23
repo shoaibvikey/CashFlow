@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, Landmark, ListFilter, Plus, Repeat2, Settings2, Sparkles, Target, TrendingUp, Wallet } from 'lucide-react';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
-import { CategoryBadge, Empty, ExpenseTable, LinkButton, money } from './components';
+import { CategoryBadge, Empty, ExpenseTable, LinkButton, Modal, money } from './components';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
@@ -133,8 +133,63 @@ function shiftMonth(month, delta) {
   const [year, m] = month.split('-').map(Number);
   return localDate(new Date(year,m-1+delta,1)).slice(0,7);
 }
+function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect }) {
+  const [year, m] = month.split('-').map(Number);
+  const offset = new Date(year, m - 1, 1).getDay();
+  const count = new Date(year, m, 0).getDate();
+  const today = localDate();
+  const compactMoney = new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1,
+  });
+  const cells = Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, i) => {
+    const day = i - offset + 1;
+    if (day < 1 || day > count) return <div className="calendar-blank" key={'blank-' + i} aria-hidden="true"/>;
+    const date = month + '-' + String(day).padStart(2, '0');
+    const total = sum(expenses.filter(e => e.date === date));
+    const over = Number(dailyLimit) > 0 && total > Number(dailyLimit);
+    return <button key={date} className={'calendar-day' + (date === today ? ' is-today' : '') + (total > 0 ? ' has-spend' : '')}
+      aria-label={displayDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + money(total, currency, 2)}
+      aria-current={date === today ? 'date' : undefined} onClick={() => onSelect(date)}>
+      <span className="calendar-number">{day}</span>
+      <span className={'calendar-amount' + (over ? ' over-limit' : '')}>
+        <span className="calendar-full">{money(total, currency)}</span>
+        <span className="calendar-compact">{compactMoney.format(total)}</span>
+      </span>
+    </button>;
+  });
+  return <div className="expense-calendar" aria-label="Monthly expense calendar">
+    <div className="calendar-weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => <span key={d}>{d}</span>)}</div>
+    <div className="calendar-grid">{cells}</div>
+    <p className="calendar-hint">Select a day to see its spending breakdown.</p>
+  </div>;
+}
+function DayBreakdown({ date, expenses, categories, currency, onClose, onAction }) {
+  const groups = new Map();
+  expenses.forEach(e => groups.set(e.category_id, (groups.get(e.category_id) || 0) + Number(e.amount || 0)));
+  const breakdown = [...groups].map(([id, total]) => ({ category: categories.find(c => c.id === id), id, total }))
+    .sort((a, b) => b.total - a.total);
+  function openExpense(item, day) {
+    onClose();
+    onAction('expense', item, day);
+  }
+  return <Modal title={displayDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+    subtitle="Daily expense breakdown" onClose={onClose}>
+    <div className="daily-total"><small>Total spent</small><strong>{money(sum(expenses), currency, 2)}</strong>
+      <span>{expenses.length} {expenses.length === 1 ? 'transaction' : 'transactions'}</span></div>
+    {breakdown.length ? <>
+      <h3 className="breakdown-title">By category</h3>
+      <div className="daily-categories">{breakdown.map(g => <div key={g.id}>
+        <CategoryBadge category={g.category}/><strong>{money(g.total, currency, 2)}</strong>
+      </div>)}</div>
+      <h3 className="breakdown-title">Transactions</h3>
+      <ExpenseTable expenses={expenses} categories={categories} currency={currency} onEdit={e => openExpense(e)}/>
+    </> : <Empty title="No expenses">No spending was recorded for this day.</Empty>}
+    <div className="modal-actions"><button className="primary" onClick={() => openExpense(null, date)}><Plus size={16}/> Add expense</button></div>
+  </Modal>;
+}
 export function Reports({ data, onAction }) {
-  const [month,setMonth] = useState(localDate().slice(0,7)), [mode,setMode] = useState('daily'), [selected,setSelected] = useState('');
+  const [month,setMonth] = useState(localDate().slice(0,7)), [mode,setMode] = useState('calendar'), [selected,setSelected] = useState('');
+  const closeDay = useCallback(() => setSelected(''), []);
   const t = totals(data,month), currency = data.settings.currency;
   const months = new Set(data.expenses.map(e => e.date.slice(0,7))).size;
   const overallAverage = sum(data.expenses) / Math.max(months,1);
@@ -148,9 +203,12 @@ export function Reports({ data, onAction }) {
     <section className="panel report-panel"><div className="report-toolbar"><div className="month-nav">
       <button className="icon-button" aria-label="Previous month" onClick={() => {setMonth(shiftMonth(month,-1));setSelected('');}}><ChevronLeft size={20}/></button>
       <strong>{monthLabel(month)}</strong><button className="icon-button" aria-label="Next month" onClick={() => {setMonth(shiftMonth(month,1));setSelected('');}}><ChevronRight size={20}/></button></div>
-      <div className="segmented"><button className={mode==='daily'?'selected':''} onClick={() => setMode('daily')}>Day-wise</button><button className={mode==='monthly'?'selected':''} onClick={() => setMode('monthly')}>Month report</button></div></div>
+      <div className="segmented" aria-label="Report view">{[['calendar','Calendar'],['daily','Day-wise'],['monthly','Month report']].map(([value,label]) =>
+        <button key={value} aria-pressed={mode===value} className={mode===value?'selected':''} onClick={() => {setMode(value);setSelected('');}}>{label}</button>)}</div></div>
       <div className="report-summary"><div><small>Monthly total</small><strong>{money(t.spent,currency)}</strong></div><div><small>Daily average</small><strong>{money(t.spent / Math.max(limit,1),currency)}</strong></div>
         {mode==='monthly' && <div><small>Overall monthly average</small><strong>{money(overallAverage,currency)}</strong></div>}</div>
+      {mode === 'calendar' && <ExpenseCalendar month={month} expenses={t.expenses} currency={currency}
+        dailyLimit={data.settings.daily_limit} onSelect={setSelected}/>}
       {mode === 'daily' && <div className="day-list">{days.length ? days.map(d => {
         const total = sum(t.expenses.filter(e => e.date === d)), over = Number(data.settings.daily_limit) > 0 && total > Number(data.settings.daily_limit);
         return <button className={'day-row' + (selected===d?' chosen':'')} key={d} onClick={() => setSelected(selected===d?'':d)}>
@@ -159,6 +217,8 @@ export function Reports({ data, onAction }) {
       {mode === 'daily' && selected && <div className="day-details"><div className="panel-heading"><h2>{displayDate(selected)}</h2><button className="primary" onClick={() => onAction('expense',null,selected)}><Plus size={16}/> Add</button></div>
         <ExpenseTable expenses={selectedRows} categories={data.categories} currency={currency} onEdit={e => onAction('expense',e)}/></div>}
     </section>
+    {mode === 'calendar' && selected && <DayBreakdown date={selected} expenses={selectedRows} categories={data.categories}
+      currency={currency} onClose={closeDay} onAction={onAction}/>}
     {mode === 'monthly' && <Breakdown groups={t.groups} spent={t.spent} currency={currency}/>}
   </>;
 }
