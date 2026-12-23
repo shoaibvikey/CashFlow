@@ -49,6 +49,8 @@ Deploy the `dist` directory to a static host with the two public Supabase enviro
 
 The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`. It can also be run from the Actions tab.
 
+GitHub Pages requires a public repository on GitHub Free. Private repository Pages deployment requires a supporting paid plan. A Pages website is publicly accessible.
+
 1. In the repository, open **Settings → Pages** and select **GitHub Actions** as the source.
 2. Under **Settings → Secrets and variables → Actions → Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the Supabase project URL and publishable key. Optional provider flags can be added as described above.
 3. Push to `main` or run the deployment workflow. The deployment URL appears in the workflow result.
@@ -56,4 +58,12 @@ The workflow in `.github/workflows/deploy.yml` builds and deploys on every push 
 
 The Vite configuration detects GitHub Actions and uses the repository name as the Pages base path. If deploying to a custom domain at its root, change the production base to `/`.
 
-For subsequent changes, commit and push to `main` to redeploy automatically.
+For subsequent changes, run the following from the project folder.
+
+```sh
+git add .
+git commit -m "Describe your changes"
+git push origin main
+```
+
+The deployment workflow runs automatically after the push once Pages is enabled.
