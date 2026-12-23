@@ -221,14 +221,16 @@ function CategoryWaffle({ groups, spent, currency }) {
   const squares = shares.flatMap(g => Array.from({length:g.blocks},() => g));
   return <section className="report-category-breakdown" aria-label="Monthly spending by category">
     <h2>Spending breakdown</h2>
-    <div className="category-waffle" aria-hidden="true">
-      {Array.from({length:100},(_,i) => <span key={i} style={squares[i] ? {background:squares[i].color || 'var(--purple)'} : undefined}
-        title={squares[i]?.name}/>)}
+    <div className="waffle-content">
+      <div className="category-waffle" aria-hidden="true">
+        {Array.from({length:100},(_,i) => <span key={i} style={squares[i] ? {background:squares[i].color || 'var(--purple)'} : undefined}
+          title={squares[i]?.name}/>)}
+      </div>
+      {shares.length > 0 && spent > 0 ? <div className="waffle-legend">{shares.map(g =>
+        <div key={g.id}><span className="legend-dot" style={{background:g.color || 'var(--purple)'}}/>
+          <span>{g.name}</span><strong>{money(g.total,currency,2)} · {g.blocks === 0 && g.exact > 0 ? '<1' : g.blocks}%</strong></div>)}</div> :
+        <p className="muted-copy">No spending recorded.</p>}
     </div>
-    {shares.length > 0 && spent > 0 ? <div className="waffle-legend">{shares.map(g =>
-      <div key={g.id}><span className="legend-dot" style={{background:g.color || 'var(--purple)'}}/>
-        <span>{g.name}</span><strong>{money(g.total,currency,2)} · {g.blocks === 0 && g.exact > 0 ? '<1' : g.blocks}%</strong></div>)}</div> :
-      <p className="muted-copy">No spending recorded.</p>}
   </section>;
 }
 export function Reports({ data, onAction }) {
