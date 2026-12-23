@@ -30,7 +30,7 @@ svg { flex-shrink: 0; }
 .brand-dot { color: var(--purple); }
 .sidebar-scroll { padding: 30px 14px; flex: 1; overflow: auto; }
 .nav-list { display: flex; flex-direction: column; gap: 4px; }
-.nav-secondary { margin-top: 22px; }
+.nav-secondary { margin-top: 4px; }
 .nav-item { display: flex; align-items: center; gap: 13px; min-height: 43px; padding: 0 13px; text-align: left; border-radius: 10px; font-size: 14px; font-weight: 550; color: #656880; }
 .nav-item:hover { background: #f1effa; color: var(--purple-dark); }
 .nav-item.active { color: #5944c9; background: #ece8ff; font-weight: 700; }
