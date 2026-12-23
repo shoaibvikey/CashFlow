@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, CalendarDays, ChevronDown, CircleHelp, LayoutDashboard, List, LogOut, Menu, Plus, Repeat2, Settings2, ShieldCheck, Wallet, X } from 'lucide-react';
+import { BarChart3, CalendarDays, ChevronDown, LayoutDashboard, List, LogOut, Menu, Plus, Repeat2, Settings2, ShieldCheck, UserRound, Wallet, X } from 'lucide-react';
 import { changeData, emptyData, loadData, localDate, supabase } from './data';
 import { Brand, CategoryManager, EntryForm, Modal } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
+import { Profile } from './personal';
 import './style.css';
 
 const pages = [
@@ -22,6 +23,15 @@ function App() {
   const [account,setAccount] = useState(false), [toast,setToast] = useState('');
   const user = session?.user;
   const userId = demo ? null : user?.id;
+  const preferences = data.settings?.preferences || {};
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = preferences.theme || 'light';
+    root.style.setProperty('--accent', preferences.accent || '#6554d9');
+    root.style.setProperty('--purple', preferences.accent || '#6554d9');
+    root.style.setProperty('--purple-dark', 'color-mix(in srgb, ' + (preferences.accent || '#6554d9') + ', #21164f 25%)');
+    root.style.setProperty('--soft', 'color-mix(in srgb, ' + (preferences.accent || '#6554d9') + ' 12%, white)');
+  }, [preferences.theme, preferences.accent]);
   useEffect(() => {
     if (!supabase) return;
     const {data: listener} = supabase.auth.onAuthStateChange((event,next) => {
@@ -90,10 +100,10 @@ function App() {
   if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setReload(n => n+1)} onSignOut={signOut}/>;
   if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setReload(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
   if (!demo && gate === 'loading') return <main className="center-page">Verifying session…</main>;
-  const name = demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account';
+  const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
-  const props = {data,onAction:action,navigate,onQuickAdd: values => mutate('expenses','insert',values)};
-  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget};
+  const props = {data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
+  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     {menu && <button className="drawer-backdrop" aria-label="Close navigation" onClick={() => setMenu(false)}/>}
@@ -109,18 +119,18 @@ function App() {
       </div>
       <div className="sidebar-footer"><button className="account-button" onClick={() => setAccount(account==='side'?false:'side')} aria-expanded={account==='side'}>
         <span className="avatar">{initials}</span><span className="account-info"><strong>{name}</strong><small>{demo?'Local preview':'Personal account'}</small></span><ChevronDown size={16}/></button>
-        {account==='side' && <AccountMenu demo={demo} action={action} signOut={signOut}/>}
+        {account==='side' && <AccountMenu demo={demo} action={action} signOut={signOut} navigate={navigate}/>}
       </div>
     </aside>
     <div className="main-area">
       <header className="topbar">
-        <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMenu(true)}><Menu size={21}/></button>
+
         <div className="breadcrumbs"><span>Workspace</span><span className="crumb-sep">/</span><strong>{page}</strong></div>
         <div className="mobile-brand"><Brand/></div>
         <div className="topbar-right"><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>
           {demo && <span className="demo-badge">Demo</span>}
           <div className="top-account"><button className="avatar" aria-label="Account menu" aria-expanded={account==='top'} onClick={() => setAccount(account==='top'?false:'top')}>{initials}</button>
-            {account==='top' && <AccountMenu demo={demo} action={action} signOut={signOut}/>}</div>
+            {account==='top' && <AccountMenu demo={demo} action={action} signOut={signOut} navigate={navigate}/>}</div>
         </div>
       </header>
       <main className="content">
@@ -128,12 +138,18 @@ function App() {
           !loaded ? <div className="loading">Loading your workspace…</div> : <View key={page} {...props}/>}
       </main>
     </div>
+    <nav className="mobile-nav" aria-label="Mobile navigation">{[
+      ['Overview','Home',LayoutDashboard],['Expenses','Expenses',List],['Reports','Reports',BarChart3],
+      ['Budget','Budget',Wallet],['Profile','Profile',UserRound]
+    ].map(([target,label,Icon]) => <button key={target} className={page===target?'active':''}
+      aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={21}/><span>{label}</span></button>)}</nav>
+    <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={25}/></button>
     {modal && modal.type === 'categories' && <Modal title="Manage categories" subtitle="Organize your expense categories." onClose={close}>
       <CategoryManager categories={data.categories} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :
-        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} onSave={save} onCancel={close} busy={busy}/>}
+        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} onSave={save} onCancel={close} busy={busy}/>}
       {modal.item && <button className="delete-link" disabled={busy} onClick={() => setModal({...modal,confirm:true})}>Delete {modal.type}</button>}
       {modal.confirm && <div className="confirm-box"><p>Delete this {modal.type}? This cannot be undone.</p><div className="inline-actions">
         <button className="secondary" onClick={() => setModal({...modal,confirm:false})}>Cancel</button><button className="danger" disabled={busy} onClick={remove}>Confirm delete</button></div></div>}
@@ -142,8 +158,9 @@ function App() {
     {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
   </div>;
 }
-function AccountMenu({demo,action,signOut}) {
+function AccountMenu({demo,action,signOut,navigate}) {
   return <div className="account-menu">
+    <button onClick={() => navigate('Profile')}><UserRound size={17}/> Profile & preferences</button>
     <button onClick={() => action('settings')}><Settings2 size={17}/> Financial settings</button>
     {!demo && <button onClick={() => action('mfa')}><ShieldCheck size={17}/> Two-factor security</button>}
     <button onClick={signOut}><LogOut size={17}/>{demo?'Go to sign in':'Sign out'}</button>

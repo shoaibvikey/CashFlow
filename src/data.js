@@ -7,7 +7,7 @@ export const supabase = url && key ? createClient(url, key) : null;
 export const palette = ['#7561df', '#ee9a4e', '#4da6a0', '#648de3', '#df719b', '#91a44c', '#8b80a3'];
 export const emptyData = () => ({
   categories: [], expenses: [], bills: [], loans: [],
-  settings: { salary: 0, daily_limit: 0, currency: 'INR' },
+  settings: { salary: 0, daily_limit: 0, currency: 'INR', preferences: {}, goals: [] },
 });
 export function localDate(date = new Date()) {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');

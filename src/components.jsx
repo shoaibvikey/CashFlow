@@ -51,15 +51,26 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
     </section>
   </div>;
 }
-export function EntryForm({ type, item, categories, settings, date, onSave, onCancel, busy }) {
+export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
+  const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
+  const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
+  const suggested = [...active].sort((a,b) => {
+    const rank = c => {
+      const favorite = (preferences.favoriteCategories || []).indexOf(c.id);
+      const recent = recentIds.indexOf(c.id);
+      return favorite >= 0 ? favorite : recent >= 0 ? 100 + recent : 1000;
+    };
+    return rank(a) - rank(b);
+  }).slice(0,4);
   async function submit(e) {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
     if ('amount' in values) values.amount = Number(values.amount);
     if ('salary' in values) { values.salary = Number(values.salary); values.daily_limit = Number(values.daily_limit); }
     if ('installments' in values) values.installments = Number(values.installments);
+    if ('due_day' in values) values.due_day = values.due_day ? Number(values.due_day) : null;
     if ('name' in values) values.name = values.name.trim();
     if ('note' in values) values.note = values.note.trim();
     if ('name' in values && !values.name) { setError('Enter a name.'); return; }
@@ -68,19 +79,24 @@ export function EntryForm({ type, item, categories, settings, date, onSave, onCa
   }
   return <form onSubmit={submit} className="entry-form">
     {type === 'expense' && <>
-      <label>Category<select name="category_id" defaultValue={item?.category_id || active[0]?.id || ''} required>
+      <label>Amount<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>
+      {!!suggested.length && <div className="category-suggestions"><span>Favorites & recent</span><div>{suggested.map(c =>
+        <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
+      <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
         <option value="" disabled>Select a category</option>
         {active.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select></label>
       {!active.length && <p className="form-hint">Create a category before adding an expense.</p>}
     </>}
     {(type === 'bill' || type === 'loan') && <label>Name<input name="name" maxLength={100} required defaultValue={item?.name || ''} placeholder={type === 'loan' ? 'e.g. Car loan' : 'e.g. Rent'}/></label>}
-    {type !== 'settings' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
+    {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
       <label>Date<input type="date" name="date" required defaultValue={item?.date || date || localDate()}/></label>
       <label>Note <span className="optional">optional</span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
+    {type === 'bill' && <label>Monthly due day <span className="optional">optional</span>
+      <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>}
     {type === 'loan' && <>
       <label>Total installments<input name="installments" type="number" min="1" max="1200" step="1" required defaultValue={item?.installments || ''}/></label>
       <label>Start date<input name="start_date" type="date" required defaultValue={item?.start_date || localDate()}/></label>

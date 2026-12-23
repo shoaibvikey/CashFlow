@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, Landmark, ListFilter, Plus, Repeat2, Settings2, Sparkles, Target, TrendingUp, Wallet } from 'lucide-react';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { CategoryBadge, Empty, ExpenseTable, LinkButton, Modal, money } from './components';
+import { Goals, MobileOverview } from './personal';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
@@ -58,12 +59,14 @@ export function Breakdown({ groups, spent, currency }) {
       <Empty title="No spending yet">Your category breakdown will appear here.</Empty>}
   </section>;
 }
-export function Overview({ data, onAction, navigate }) {
+export function Overview({ data, onAction, navigate, name, preferences }) {
   const month = localDate().slice(0,7), currency = data.settings.currency;
   const t = totals(data, month);
   const used = t.salary > 0 ? Math.min(100, Math.max(0, (t.fixed + t.spent) / (t.salary * .8) * 100)) : 0;
   const recent = [...data.expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5);
   return <>
+    <MobileOverview data={data} onAction={onAction} navigate={navigate} name={name} preferences={preferences}/>
+    <div className="desktop-overview">
     <div className="page-heading"><div><div className="eyebrow"><span/> PERSONAL FINANCE</div><h1>Overview</h1><p>Your finances at a glance.</p></div>
       <button className="primary" onClick={() => onAction('expense')}><Plus size={19}/> Add expense</button></div>
     <section className="hero">
@@ -84,7 +87,7 @@ export function Overview({ data, onAction, navigate }) {
         <ExpenseTable expenses={recent} categories={data.categories} currency={currency} onEdit={e => onAction('expense',e)} compact/>
       </section>
       <Breakdown groups={t.groups} spent={t.spent} currency={currency}/>
-    </div>
+    </div></div>
   </>;
 }
 function QuickEntry({ data, onQuickAdd, onAction }) {
@@ -133,11 +136,15 @@ function shiftMonth(month, delta) {
   const [year, m] = month.split('-').map(Number);
   return localDate(new Date(year,m-1+delta,1)).slice(0,7);
 }
-function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect }) {
+function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect, onShift }) {
+  const touch = useRef(null);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(year, m - 1, 1).getDay();
   const count = new Date(year, m, 0).getDate();
   const today = localDate();
+  const dailyTotals = new Map();
+  expenses.forEach(e => dailyTotals.set(e.date, (dailyTotals.get(e.date) || 0) + Number(e.amount || 0)));
+  const max = Math.max(1, ...dailyTotals.values());
   const compactMoney = new Intl.NumberFormat('en-IN', {
     style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1,
   });
@@ -145,10 +152,11 @@ function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect }) {
     const day = i - offset + 1;
     if (day < 1 || day > count) return <div className="calendar-blank" key={'blank-' + i} aria-hidden="true"/>;
     const date = month + '-' + String(day).padStart(2, '0');
-    const total = sum(expenses.filter(e => e.date === date));
+    const total = dailyTotals.get(date) || 0;
     const over = Number(dailyLimit) > 0 && total > Number(dailyLimit);
     return <button key={date} className={'calendar-day' + (date === today ? ' is-today' : '') + (total > 0 ? ' has-spend' : '')}
       aria-label={displayDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + money(total, currency, 2)}
+      style={total > 0 ? {'--spend-intensity': Math.max(8, Math.round(total / max * 28)) + '%'} : undefined}
       aria-current={date === today ? 'date' : undefined} onClick={() => onSelect(date)}>
       <span className="calendar-number">{day}</span>
       <span className={'calendar-amount' + (over ? ' over-limit' : '')}>
@@ -157,7 +165,14 @@ function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect }) {
       </span>
     </button>;
   });
-  return <div className="expense-calendar" aria-label="Monthly expense calendar">
+  return <div className="expense-calendar" aria-label="Monthly expense calendar"
+    onTouchStart={e => {touch.current = [e.touches[0].clientX,e.touches[0].clientY];}}
+    onTouchEnd={e => {
+      if (!touch.current) return;
+      const dx = e.changedTouches[0].clientX-touch.current[0], dy = e.changedTouches[0].clientY-touch.current[1];
+      if (Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5) onShift(dx<0?1:-1);
+      touch.current = null;
+    }}>
     <div className="calendar-weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => <span key={d}>{d}</span>)}</div>
     <div className="calendar-grid">{cells}</div>
     <p className="calendar-hint">Select a day to see its spending breakdown.</p>
@@ -208,7 +223,7 @@ export function Reports({ data, onAction }) {
       <div className="report-summary"><div><small>Monthly total</small><strong>{money(t.spent,currency)}</strong></div><div><small>Daily average</small><strong>{money(t.spent / Math.max(limit,1),currency)}</strong></div>
         {mode==='monthly' && <div><small>Overall monthly average</small><strong>{money(overallAverage,currency)}</strong></div>}</div>
       {mode === 'calendar' && <ExpenseCalendar month={month} expenses={t.expenses} currency={currency}
-        dailyLimit={data.settings.daily_limit} onSelect={setSelected}/>}
+        dailyLimit={data.settings.daily_limit} onSelect={setSelected} onShift={delta => {setMonth(shiftMonth(month,delta));setSelected('');}}/>}
       {mode === 'daily' && <div className="day-list">{days.length ? days.map(d => {
         const total = sum(t.expenses.filter(e => e.date === d)), over = Number(data.settings.daily_limit) > 0 && total > Number(data.settings.daily_limit);
         return <button className={'day-row' + (selected===d?' chosen':'')} key={d} onClick={() => setSelected(selected===d?'':d)}>
@@ -230,14 +245,14 @@ export function FixedBills({ data, onAction }) {
     <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Monthly bills" value={money(sum(data.bills),currency)} detail={data.bills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Active loan payments" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/></div>
     <section className="panel"><div className="panel-heading"><div><h2>Recurring bills</h2><p>Included in your monthly commitments</p></div></div>
-      {data.bills.length ? data.bills.map(b => <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span><div className="item-copy"><strong>{b.name}</strong><small>Monthly bill</small></div><b>{money(b.amount,currency,2)}</b><button className="text-button" onClick={() => onAction('bill',b)}>Edit</button></div>) : <Empty title="No recurring bills">Add rent, subscriptions or other monthly bills.</Empty>}
+      {data.bills.length ? data.bills.map(b => <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span><div className="item-copy"><strong>{b.name}</strong><small>{b.due_day?'Monthly · Day ' + b.due_day:'Monthly bill'}</small></div><b>{money(b.amount,currency,2)}</b><button className="text-button" onClick={() => onAction('bill',b)}>Edit</button></div>) : <Empty title="No recurring bills">Add rent, subscriptions or other monthly bills.</Empty>}
     </section>
     <section className="panel spaced"><div className="panel-heading"><div><h2>Loans</h2><p>Installments are included while active</p></div><button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
       {data.loans.length ? data.loans.map(l => <div className="item-row" key={l.id}><span className="metric-icon blue"><Landmark size={18}/></span><div className="item-copy"><strong>{l.name}</strong><small>{loanStatus(l,month)} · {l.installments} installments · {displayDate(l.start_date)}</small></div><b>{money(l.amount,currency,2)}</b><button className="text-button" onClick={() => onAction('loan',l)}>Edit</button></div>) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
     </section>
   </>;
 }
-export function Budget({ data, onAction }) {
+export function Budget({ data, onAction, saveSettings, busy }) {
   const currency = data.settings.currency, t = totals(data,localDate().slice(0,7));
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
@@ -252,5 +267,6 @@ export function Budget({ data, onAction }) {
       <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Set aside ' + money(t.salary*.2,currency) + ' for savings each month.' : 'Set your monthly income in financial settings to calculate your budget.'}</p></div>
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
+    <Goals data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }
