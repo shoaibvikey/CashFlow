@@ -25,7 +25,8 @@ export function displayDate(value, options = { day: 'numeric', month: 'short', y
   return new Date(value + 'T12:00:00').toLocaleDateString('en-IN', options);
 }
 export const id = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
-const DEMO_KEY = 'fintrack-demo-v1';
+const DEMO_KEY = 'cashflow-demo-v1';
+const LEGACY_DEMO_KEY = 'fintrack-demo-v1';
 function seed() {
   const categories = [
     { id: 'food', name: 'Food & dining', color: palette[0] },
@@ -56,8 +57,12 @@ function seed() {
 }
 function readDemo() {
   try {
-    const value = localStorage.getItem(DEMO_KEY);
-    if (value) return JSON.parse(value);
+    const value = localStorage.getItem(DEMO_KEY) || localStorage.getItem(LEGACY_DEMO_KEY);
+    if (value) {
+      const data = JSON.parse(value);
+      localStorage.setItem(DEMO_KEY, value);
+      return data;
+    }
   } catch { /* Start with a fresh preview if browser storage is unavailable. */ }
   const data = seed();
   localStorage.setItem(DEMO_KEY, JSON.stringify(data));

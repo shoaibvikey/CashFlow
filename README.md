@@ -1,4 +1,4 @@
-# FinTrack Web
+# CashFlow
 
 A responsive personal finance workspace built with React, Vite, Lucide and Supabase. The layout follows the purple navigation, cards and forms used by Taskflow.
 
@@ -15,15 +15,15 @@ Open http://localhost:5173. The development server also prints a network address
 
 ## Supabase
 
-The FinTrack project is configured in the local `.env.local` using its public publishable key. The key is intended for browser use. Never put a database password or service role key in a Vite environment variable.
+The CashFlow project is configured in the local `.env.local` using its public publishable key. The key is intended for browser use. Never put a database password or service role key in a Vite environment variable.
 
-For another Supabase project, copy `.env.example` to `.env.local` and supply the project URL and publishable key. Run the SQL files in `supabase/migrations` in filename order in the SQL Editor. The FinTrack project already has both migrations applied.
+For another Supabase project, copy `.env.example` to `.env.local` and supply the project URL and publishable key. Run the SQL files in `supabase/migrations` in filename order in the SQL Editor. The CashFlow project already has both migrations applied.
 
 Email and password sign-in, signup confirmation, password recovery and optional authenticator verification are implemented. The database policies restrict records to their owner and require an elevated session for accounts with a verified authenticator.
 
 Google and GitHub sign-in are available after configuring those providers in Supabase Authentication and setting `VITE_GOOGLE_AUTH_ENABLED=true` or `VITE_GITHUB_AUTH_ENABLED=true` at build time.
 
-The Supabase Site URL is set to `https://shoaibvikey.github.io/fintrack-web/`. The deployed address and local development addresses are in the redirect allow list under Authentication → URL Configuration. Add your local network address if it changes. Configure an email provider for production delivery.
+The Supabase Site URL is set to `https://shoaibvikey.github.io/CashFlow/`. The deployed address and local development addresses are in the redirect allow list under Authentication → URL Configuration. Add your local network address if it changes. Configure an email provider for production delivery.
 
 ## Features
 
@@ -49,7 +49,7 @@ Deploy the `dist` directory to a static host with the two public Supabase enviro
 
 The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`. It can also be run from the Actions tab.
 
-Live site at [FinTrack Web](https://shoaibvikey.github.io/fintrack-web/).
+Live site at [CashFlow](https://shoaibvikey.github.io/CashFlow/).
 
 GitHub Pages requires a public repository on GitHub Free. Private repository Pages deployment requires a supporting paid plan. A Pages website is publicly accessible.
 

@@ -36,14 +36,14 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
     <section className="auth-story"><Brand/><div className="auth-story-content">
       <div className="eyebrow"><span/> PERSONAL FINANCE</div>
       <h1>Clarity for every expense.</h1><p>Track expenses, plan your budget and understand where your money goes.</p>
-      <div className="auth-preview"><div className="auth-preview-header"><strong>FinTrack workspace</strong><ShieldCheck size={19}/></div>
+      <div className="auth-preview"><div className="auth-preview-header"><strong>CashFlow workspace</strong><ShieldCheck size={19}/></div>
         {['Track daily expenses','Review spending reports','Plan bills and savings'].map(t => <div className="auth-preview-row" key={t}><span><Check size={15}/></span>{t}</div>)}
       </div>
     </div><small>Personal finance workspace</small></section>
     <section className="auth-form-area"><div className="auth-form">
       <div className="auth-lock"><LockKeyhole size={22}/></div>
       <h2>{recovery ? 'Set a new password' : mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset password' : 'Welcome back'}</h2>
-      <p>{recovery ? 'Choose a password to finish recovery.' : mode === 'signup' ? 'Create an account to sync your finances across devices.' : mode === 'reset' ? 'Enter your email to receive a reset link.' : 'Sign in to your FinTrack workspace.'}</p>
+      <p>{recovery ? 'Choose a password to finish recovery.' : mode === 'signup' ? 'Create an account to sync your finances across devices.' : mode === 'reset' ? 'Enter your email to receive a reset link.' : 'Sign in to your CashFlow workspace.'}</p>
       <form className="entry-form" onSubmit={submit}>
         {!recovery && mode === 'signup' && <label>Display name<input required maxLength={80} value={name} onChange={e => setName(e.target.value)} autoComplete="name"/></label>}
         {!recovery && <label>Email address<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com"/></label>}
@@ -59,7 +59,7 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
           {import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true' && <button className="secondary" disabled={busy} onClick={() => providerSignIn('google')}>Continue with Google</button>}
           {import.meta.env.VITE_GITHUB_AUTH_ENABLED === 'true' && <button className="secondary" disabled={busy} onClick={() => providerSignIn('github')}>Continue with GitHub</button>}
         </div>}
-      {!recovery && <div className="auth-switch">{mode==='signin'?'New to FinTrack? ': 'Already have an account? '}<button className="text-button" onClick={() => switchMode(mode==='signin'?'signup':'signin')}>{mode==='signin'?'Create account':'Sign in'}</button></div>}
+      {!recovery && <div className="auth-switch">{mode==='signin'?'New to CashFlow? ': 'Already have an account? '}<button className="text-button" onClick={() => switchMode(mode==='signin'?'signup':'signin')}>{mode==='signin'?'Create account':'Sign in'}</button></div>}
       {!recovery && onDemo && <button className="demo-link" onClick={onDemo}>Explore the demo workspace</button>}
     </div></section>
   </main>;
@@ -94,7 +94,7 @@ export function MfaSettings({ onClose }) {
   useEffect(() => { load().catch(e => setError(e.message)); },[]);
   async function start() {
     setBusy(true); setError('');
-    const {data,error} = await supabase.auth.mfa.enroll({factorType:'totp',issuer:'FinTrack'});
+    const {data,error} = await supabase.auth.mfa.enroll({factorType:'totp',issuer:'CashFlow'});
     if (error) setError(error.message); else setEnroll(data);
     setBusy(false);
   }

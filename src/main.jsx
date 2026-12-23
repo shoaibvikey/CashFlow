@@ -84,7 +84,7 @@ function App() {
     if (error) setToast(error.message);
     else { setPage('Overview'); setData(emptyData()); }
   }
-  if (!authReady) return <main className="center-page">Loading FinTrack…</main>;
+  if (!authReady) return <main className="center-page">Loading CashFlow…</main>;
   if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); setToast('Password updated'); }}/>;
   if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); setPage('Overview'); }}/>;
   if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setReload(n => n+1)} onSignOut={signOut}/>;

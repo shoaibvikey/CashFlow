@@ -1,4 +1,4 @@
-name: Deploy FinTrack to GitHub Pages
+name: Deploy CashFlow to GitHub Pages
 
 on:
   push:
