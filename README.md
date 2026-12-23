@@ -1,0 +1,59 @@
+# FinTrack Web
+
+A responsive personal finance workspace built with React, Vite, Lucide and Supabase. The layout follows the purple navigation, cards and forms used by Taskflow.
+
+## Run locally
+
+Use Node.js 22 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The development server also prints a network address that a phone on the same Wi-Fi can open while the computer and server are running.
+
+## Supabase
+
+The FinTrack project is configured in the local `.env.local` using its public publishable key. The key is intended for browser use. Never put a database password or service role key in a Vite environment variable.
+
+For another Supabase project, copy `.env.example` to `.env.local` and supply the project URL and publishable key. Run the SQL files in `supabase/migrations` in filename order in the SQL Editor. The FinTrack project already has both migrations applied.
+
+Email and password sign-in, signup confirmation, password recovery and optional authenticator verification are implemented. The database policies restrict records to their owner and require an elevated session for accounts with a verified authenticator.
+
+Google and GitHub sign-in are available after configuring those providers in Supabase Authentication and setting `VITE_GOOGLE_AUTH_ENABLED=true` or `VITE_GITHUB_AUTH_ENABLED=true` at build time.
+
+The Supabase Site URL is set to `http://localhost:5173` for local development. For hosting, set it to the deployed HTTPS address and add that address to the redirect allow list under Authentication → URL Configuration. Add your local network address to that list if you want email links to return to a phone on your LAN. Configure an email provider for production delivery.
+
+## Features
+
+- Overview with monthly available funds, spending chart, fixed commitments and category breakdown
+- Daily entry for today or yesterday, expense editing and deletion, category management and history filters
+- Day-wise and monthly reports, with a configurable daily spending limit
+- Recurring bills, loans and installment schedules
+- Income settings, currency display and 50/30/20 budget planning
+- Responsive navigation, account authentication and a separate local demo workspace
+
+Archived categories remain visible on historical expenses. Loans count toward fixed commitments during their installment months. Changing currency changes display units without converting amounts.
+
+## Production build
+
+```sh
+npm run build
+npm run preview
+```
+
+Deploy the `dist` directory to a static host with the two public Supabase environment variables set at build time. Signed-in data requires an internet connection. Demo changes are stored only in the current browser.
+
+## GitHub Pages
+
+The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`. It can also be run from the Actions tab.
+
+1. In the repository, open **Settings → Pages** and select **GitHub Actions** as the source.
+2. Under **Settings → Secrets and variables → Actions → Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the Supabase project URL and publishable key. Optional provider flags can be added as described above.
+3. Push to `main` or run the deployment workflow. The deployment URL appears in the workflow result.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed Pages address and add the same address, including the repository path and trailing slash, to Redirect URLs.
+
+The Vite configuration detects GitHub Actions and uses the repository name as the Pages base path. If deploying to a custom domain at its root, change the production base to `/`.
+
+For subsequent changes, commit and push to `main` to redeploy automatically.
