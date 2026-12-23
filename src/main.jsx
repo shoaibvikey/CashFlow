@@ -9,6 +9,7 @@ import { Profile } from './personal';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
+import './motion.css';
 
 const pages = [
   ['Overview',LayoutDashboard], ['Expenses',List], ['Reports',BarChart3],
@@ -162,7 +163,8 @@ function App() {
     <div className="main-area">
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
-          !loaded || loadedOwner.current !== owner ? <PageSkeleton page={page}/> : <View key={page} {...props}/>}
+          !loaded || loadedOwner.current !== owner ? <PageSkeleton page={page}/> :
+            <div className="page-enter" key={page}><View {...props}/></div>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">{[

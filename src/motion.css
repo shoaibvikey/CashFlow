@@ -1,0 +1,46 @@
+@keyframes page-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes heading-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dialog-reveal {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.page-enter { animation: page-reveal 220ms ease-out; }
+.page-enter .page-heading, .page-enter .mobile-greeting {
+  animation: heading-reveal 300ms cubic-bezier(.2,.7,.2,1);
+}
+.page-enter .metric-card, .page-enter .panel {
+  animation: page-reveal 260ms ease-out backwards;
+  animation-delay: 60ms;
+}
+.page-enter .metrics .metric-card:nth-child(2) { animation-delay: 90ms; }
+.page-enter .metrics .metric-card:nth-child(3) { animation-delay: 120ms; }
+.page-enter .overview-grid .panel { animation-delay: 130ms; }
+.overlay { animation: page-reveal 180ms ease-out; }
+.modal { animation: dialog-reveal 240ms cubic-bezier(.2,.7,.2,1); }
+.primary, .secondary, .danger, .icon-button, .nav-item, .mobile-nav button,
+.mobile-add, .text-button, .preference-options button, .calendar-day,
+.transactions-toggle svg, .account-menu button, .day-transaction {
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 180ms ease,
+    transform 180ms cubic-bezier(.2,.7,.2,1), border-color 160ms ease;
+}
+.primary:active, .secondary:active, .mobile-add:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover, .secondary:hover { transform: translateY(-1px); }
+}
+@media (max-width: 760px) {
+  .modal { animation-name: heading-reveal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .page-enter .page-heading, .page-enter .mobile-greeting,
+  .page-enter .metric-card, .page-enter .panel, .overlay, .modal {
+    animation: none !important;
+  }
+  .primary:active, .secondary:active, .mobile-add:active,
+  .primary:hover, .secondary:hover { transform: none; }
+}
