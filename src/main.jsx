@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BarChart3, ChevronDown, LayoutDashboard, List, LogOut, Plus, Repeat2, Settings2, ShieldCheck, UserRound, Wallet, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
@@ -14,15 +14,30 @@ const pages = [
 ];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
+function assuranceKey(session) {
+  if (!session?.user?.id) return null;
+  try {
+    const payload = session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const {aal} = JSON.parse(atob(payload));
+    return session.user.id + ':' + (aal || 'aal1');
+  } catch {
+    return session.user.id + ':' + session.access_token;
+  }
+}
+
 function App() {
   const [session,setSession] = useState(null), [authReady,setAuthReady] = useState(!supabase);
   const [demo,setDemo] = useState(!supabase), [recovery,setRecovery] = useState(false), [gate,setGate] = useState('loading');
   const [page,setPage] = useState('Overview'), [data,setData] = useState(emptyData);
   const [loaded,setLoaded] = useState(false), [loadError,setLoadError] = useState(''), [reload,setReload] = useState(0);
+  const [authCheck,setAuthCheck] = useState(0);
+  const verifiedKey = useRef(null), loadedOwner = useRef(null), dataRevision = useRef(0);
   const [modal,setModal] = useState(null), [busy,setBusy] = useState(false);
   const [account,setAccount] = useState(false), [toast,setToast] = useState('');
   const user = session?.user;
   const userId = demo ? null : user?.id;
+  const sessionKey = assuranceKey(session);
+  const owner = demo ? 'demo' : userId;
   const preferences = data.settings?.preferences || {};
   useEffect(() => {
     const root = document.documentElement;
@@ -38,27 +53,44 @@ function App() {
       setSession(next); setAuthReady(true);
       if (event === 'PASSWORD_RECOVERY') { setRecovery(true); setDemo(false); }
       if (event === 'SIGNED_IN') setDemo(false);
-      if (event === 'SIGNED_OUT') { setRecovery(false); setDemo(false); setModal(null); setAccount(false); }
+      if (event === 'SIGNED_OUT') {
+        verifiedKey.current = null; loadedOwner.current = null; dataRevision.current++;
+        setLoaded(false); setData(emptyData()); setLoadError('');
+        setRecovery(false); setDemo(false); setModal(null); setAccount(false);
+      }
     });
     return () => listener.subscription.unsubscribe();
   },[]);
   useEffect(() => {
     let active = true;
-    if (!supabase || demo || !session) { setGate('ready'); return; }
-    setGate('loading');
+    if (!supabase || demo || !session) { verifiedKey.current = null; setGate('ready'); return; }
+    if (verifiedKey.current !== sessionKey) setGate('loading');
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({data,error}) => {
-      if (active) setGate(error || !data ? 'error' : data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'challenge' : 'ready');
-    }).catch(() => { if (active) setGate('error'); });
+      if (!active) return;
+      const next = error || !data ? 'error' : data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'challenge' : 'ready';
+      verifiedKey.current = next === 'ready' ? sessionKey : null;
+      setGate(next);
+    }).catch(() => { if (active) { verifiedKey.current = null; setGate('error'); } });
     return () => { active = false; };
-  },[session?.access_token,demo,reload]);
+  },[session?.access_token,sessionKey,demo,authCheck]);
   useEffect(() => {
     let active = true;
-    if ((!demo && !userId) || (!demo && gate !== 'ready') || recovery) { setLoaded(false); return; }
-    setLoaded(false); setLoadError('');
-    loadData(userId).then(d => { if (active) { setData(d); setLoaded(true); } })
-      .catch(e => { if (active) { setLoadError(e.message || 'Could not load your workspace.'); setLoaded(true); } });
+    if (!owner || (!demo && (gate !== 'ready' || verifiedKey.current !== sessionKey)) || recovery) {
+      loadedOwner.current = null; setLoaded(false); return;
+    }
+    const hasWorkspace = loadedOwner.current === owner;
+    const revision = dataRevision.current;
+    if (!hasWorkspace) { setLoaded(false); setLoadError(''); }
+    loadData(userId).then(d => {
+      if (!active || revision !== dataRevision.current) return;
+      loadedOwner.current = owner; setData(d); setLoadError(''); setLoaded(true);
+    }).catch(e => {
+      if (!active || revision !== dataRevision.current) return;
+      if (hasWorkspace) setToast('Could not refresh. Your current view is still available.');
+      else { setLoadError(e.message || 'Could not load your workspace.'); setLoaded(true); }
+    });
     return () => { active = false; };
-  },[userId,demo,gate,recovery,reload]);
+  },[userId,owner,demo,gate,sessionKey,recovery,reload]);
   useEffect(() => {
     if (!userId || gate !== 'ready') return;
     function refresh() { if (document.visibilityState === 'visible') setReload(n => n+1); }
@@ -74,8 +106,11 @@ function App() {
   function navigate(next) { setPage(next); setAccount(false); window.scrollTo(0,0); }
   function action(type,item = null,date = null) { setModal({type,item,date}); setAccount(false); }
   async function mutate(table,method,values,id) {
-    setBusy(true);
-    try { const next = await changeData(userId,table,method,values,id); setData(next); setToast('Changes saved'); }
+    setBusy(true); dataRevision.current++;
+    try {
+      const next = await changeData(userId,table,method,values,id);
+      dataRevision.current++; setData(next); setToast('Changes saved');
+    }
     finally { setBusy(false); }
   }
   async function save(values) {
@@ -97,9 +132,9 @@ function App() {
   if (!authReady) return <main className="center-page">Loading CashFlow…</main>;
   if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); setToast('Password updated'); }}/>;
   if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); setPage('Overview'); }}/>;
-  if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setReload(n => n+1)} onSignOut={signOut}/>;
-  if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setReload(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
-  if (!demo && gate === 'loading') return <main className="center-page">Verifying session…</main>;
+  if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setAuthCheck(n => n+1)} onSignOut={signOut}/>;
+  if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setAuthCheck(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
+  if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <main className="center-page">Verifying session…</main>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   const props = {data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
@@ -122,7 +157,7 @@ function App() {
     <div className="main-area">
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
-          !loaded ? <div className="loading">Loading your workspace…</div> : <View key={page} {...props}/>}
+          !loaded || loadedOwner.current !== owner ? <div className="loading">Loading your workspace…</div> : <View key={page} {...props}/>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">{[
