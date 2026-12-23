@@ -178,7 +178,7 @@ function ExpenseCalendar({ month, expenses, currency, dailyLimit, onSelect, onSh
   </div>;
 }
 function DayBreakdown({ date, expenses, categories, currency, onClose, onAction }) {
-  const [allCategories,setAllCategories] = useState(false);
+  const [showTransactions,setShowTransactions] = useState(false);
   const groups = new Map();
   expenses.forEach(e => groups.set(e.category_id, (groups.get(e.category_id) || 0) + Number(e.amount || 0)));
   const breakdown = [...groups].map(([id, total]) => ({ category: categories.find(c => c.id === id), id, total }))
@@ -193,11 +193,16 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
       <span>{expenses.length} {expenses.length === 1 ? 'transaction' : 'transactions'}</span></div>
     {breakdown.length ? <>
       <h3 className="breakdown-title">By category</h3>
-      <CategoryWaffle groups={breakdown.map(g => ({...g, name:g.category?.name || 'Uncategorized', color:g.category?.color}))}
-        spent={sum(expenses)} currency={currency} onOpen={() => setAllCategories(v => !v)}
-        expanded={allCategories} label="Daily category heatmap"/>
-      <h3 className="breakdown-title">Transactions</h3>
-      <div className="day-transactions">{[...expenses].sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).map(e => {
+      <div className="breakdown-detail">
+        <CategoryWaffle groups={breakdown.map(g => ({...g, name:g.category?.name || 'Uncategorized', color:g.category?.color}))}
+          spent={sum(expenses)} currency={currency} expanded/>
+      </div>
+      <button className="transactions-toggle" aria-expanded={showTransactions} aria-controls="daily-transactions"
+        onClick={() => setShowTransactions(v => !v)}>
+        <span>Transactions <small>{expenses.length}</small></span>
+        <ChevronRight size={18} className={showTransactions ? 'expanded-chevron' : ''}/>
+      </button>
+      <div id="daily-transactions" className="day-transactions" hidden={!showTransactions}>{showTransactions && [...expenses].sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).map(e => {
         const category = categories.find(c => c.id === e.category_id);
         return <button className="day-transaction" key={e.id} onClick={() => openExpense(e)}>
           <span><strong>{e.note || category?.name || 'Expense'}</strong><small>{category?.name || 'Uncategorized'}</small></span>
@@ -224,7 +229,7 @@ function CategoryWaffle({ groups, spent, currency, onOpen, expanded = false, lab
         {Array.from({length:100},(_,i) => <span key={i} style={squares[i] ? {background:squares[i].color || 'var(--purple)'} : undefined}
           title={squares[i]?.name}/>)}
       </span>;
-  return <div className="waffle-content">
+  return <div className={'waffle-content' + (expanded ? ' waffle-detailed' : '')}>
       {onOpen && spent > 0 ? <button className="waffle-button" onClick={onOpen} aria-expanded={expanded || undefined}
         aria-label={label + (expanded ? ', hide categories' : ', view all categories')}>{grid}
         {shares.length > 4 && <small>{expanded ? 'Show top four' : 'View all categories'}</small>}</button> : grid}
@@ -268,7 +273,7 @@ export function Reports({ data, onAction }) {
       currency={currency} onClose={closeDay} onAction={onAction}/>}
     {showBreakdown && <Modal title="Spending breakdown" subtitle={monthLabel(month)} onClose={() => setShowBreakdown(false)} wide>
       <div className="daily-total"><small>Monthly total</small><strong>{money(t.spent,currency,2)}</strong></div>
-      <CategoryWaffle groups={t.groups} spent={t.spent} currency={currency} expanded/>
+      <div className="breakdown-detail"><CategoryWaffle groups={t.groups} spent={t.spent} currency={currency} expanded/></div>
     </Modal>}
   </>;
 }

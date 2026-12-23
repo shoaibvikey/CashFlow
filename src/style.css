@@ -412,6 +412,18 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
   .waffle-legend { display: grid; align-content: start; }
   .waffle-legend > div { flex-wrap: wrap; }
 }
+.breakdown-detail { margin-top: 16px; }
+.waffle-content.waffle-detailed { grid-template-columns: 1fr; gap: 16px; }
+.waffle-detailed .category-waffle { width: 100%; max-width: 340px; }
+.waffle-detailed .waffle-legend { display: grid; gap: 0; }
+.waffle-detailed .waffle-legend > div { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.waffle-detailed .waffle-legend > div:last-child { border-bottom: 0; }
+.waffle-detailed .waffle-legend strong { font-size: 13px; text-align: right; }
+.transactions-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-weight: 700; text-align: left; }
+.transactions-toggle > span { display: flex; align-items: center; gap: 8px; }
+.transactions-toggle small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.expanded-chevron { transform: rotate(90deg); }
+.day-transactions[hidden] { display: none; }
 .modal-wide { width: min(100%,640px); }
 .day-transactions { display: grid; }
 .day-transaction { display: flex; align-items: center; gap: 10px; text-align: left; border-top: 1px solid var(--line); padding: 12px 0; width: 100%; }
