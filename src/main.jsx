@@ -44,6 +44,9 @@ function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = preferences.theme || 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content', preferences.theme === 'dark' ? '#242335' : '#ffffff'
+    );
     root.style.setProperty('--accent', preferences.accent || '#6554d9');
     root.style.setProperty('--purple', preferences.accent || '#6554d9');
     root.style.setProperty('--purple-dark', 'color-mix(in srgb, ' + (preferences.accent || '#6554d9') + ', #21164f 25%)');
