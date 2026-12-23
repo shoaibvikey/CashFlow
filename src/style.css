@@ -414,7 +414,7 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 }
 .breakdown-detail { margin-top: 16px; }
 .waffle-content.waffle-detailed { grid-template-columns: 1fr; gap: 16px; }
-.waffle-detailed .category-waffle { width: 100%; max-width: 340px; }
+.waffle-detailed .category-waffle { width: 100%; max-width: none; }
 .waffle-detailed .waffle-legend { display: grid; gap: 0; }
 .waffle-detailed .waffle-legend > div { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .waffle-detailed .waffle-legend > div:last-child { border-bottom: 0; }
