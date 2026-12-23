@@ -21,7 +21,7 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
     catch (err) { setError(err.message || 'Could not save preferences.'); }
   }
   return <>
-    <div className="page-heading"><div><div className="eyebrow"><span/> PERSONAL SPACE</div><h1>Profile</h1><p>Make CashFlow feel like yours.</p></div></div>
+    <div className="page-heading"><div><h1>Profile</h1><p>Make CashFlow feel like yours.</p></div></div>
     <form onSubmit={save} className="panel personal-form">
       <div className="panel-heading"><div><h2>Appearance & preferences</h2><p>Saved with your workspace</p></div><SlidersHorizontal size={21}/></div>
       <label>Display name<input maxLength={50} value={draft.displayName} onChange={e => setDraft({...draft,displayName:e.target.value})} placeholder="Your name"/></label>
@@ -122,7 +122,7 @@ export function MobileOverview({ data, name, preferences, onAction, navigate }) 
   const weekly = week.reduce((n,e) => n+Number(e.amount),0);
   const recent = [...data.expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5);
   return <div className="mobile-overview">
-    <div className="mobile-greeting"><div className="eyebrow"><span/> YOUR WORKSPACE</div><h1>Hi, {name === 'Demo workspace' ? 'there' : name.split(' ')[0]}</h1>
+    <div className="mobile-greeting"><h1>Hi, {name === 'Demo workspace' ? 'there' : name.split(' ')[0]}</h1>
       <p>{displayDate(today,{weekday:'long',day:'numeric',month:'long'})}</p></div>
     <section className="mobile-balance"><small>Available to spend</small><strong>{money(available,currency)}</strong>
       <span>After spending, commitments and 20% savings</span></section>

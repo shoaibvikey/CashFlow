@@ -34,7 +34,6 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
   function switchMode(next) { setMode(next); setError(''); setNotice(''); setPassword(''); }
   return <main className="auth-page">
     <section className="auth-story"><Brand/><div className="auth-story-content">
-      <div className="eyebrow"><span/> PERSONAL FINANCE</div>
       <h1>Clarity for every expense.</h1><p>Track expenses, plan your budget and understand where your money goes.</p>
       <div className="auth-preview"><div className="auth-preview-header"><strong>CashFlow workspace</strong><ShieldCheck size={19}/></div>
         {['Track daily expenses','Review spending reports','Plan bills and savings'].map(t => <div className="auth-preview-row" key={t}><span><Check size={15}/></span>{t}</div>)}

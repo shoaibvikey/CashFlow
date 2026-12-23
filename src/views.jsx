@@ -67,7 +67,7 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
   return <>
     <MobileOverview data={data} onAction={onAction} navigate={navigate} name={name} preferences={preferences}/>
     <div className="desktop-overview">
-    <div className="page-heading"><div><div className="eyebrow"><span/> PERSONAL FINANCE</div><h1>Overview</h1><p>Your finances at a glance.</p></div>
+    <div className="page-heading"><div><h1>Overview</h1><p>Your finances at a glance.</p></div>
       <button className="primary" onClick={() => onAction('expense')}><Plus size={19}/> Add expense</button></div>
     <section className="hero">
       <div className="hero-copy"><div className="hero-label"><Wallet size={16}/> Available to spend</div>
@@ -120,7 +120,7 @@ export function Expenses({ data, onAction, onQuickAdd }) {
     ((e.note || '') + ' ' + (data.categories.find(c => c.id === e.category_id)?.name || '')).toLowerCase().includes(search.toLowerCase()))
     .sort((a,b) => b.date.localeCompare(a.date));
   return <>
-    <div className="page-heading"><div><div className="eyebrow"><span/> TRANSACTIONS</div><h1>Expenses</h1><p>Review and manage your daily spending.</p></div>
+    <div className="page-heading"><div><h1>Expenses</h1><p>Review and manage your daily spending.</p></div>
       <div className="inline-actions"><button className="secondary" onClick={() => onAction('categories')}><ListFilter size={17}/> Categories</button><button className="primary" onClick={() => onAction('expense')}><Plus size={18}/> Add expense</button></div></div>
     <QuickEntry data={data} onQuickAdd={onQuickAdd} onAction={onAction}/>
     <section className="panel spaced"><div className="panel-heading"><div><h2>Expense history</h2><p>Search and filter transactions</p></div></div><div className="filters">
@@ -213,7 +213,7 @@ export function Reports({ data, onAction }) {
   const days = Array.from({length:limit},(_,i) => month + '-' + String(limit-i).padStart(2,'0'));
   const selectedRows = data.expenses.filter(e => e.date === selected);
   return <>
-    <div className="page-heading"><div><div className="eyebrow"><span/> INSIGHTS</div><h1>Reports</h1><p>Explore your spending by day and month.</p></div>
+    <div className="page-heading"><div><h1>Reports</h1><p>Explore your spending by day and month.</p></div>
       <button className="secondary" onClick={() => onAction('settings')}><Settings2 size={17}/> Spending limit</button></div>
     <section className="panel report-panel"><div className="report-toolbar"><div className="month-nav">
       <button className="icon-button" aria-label="Previous month" onClick={() => {setMonth(shiftMonth(month,-1));setSelected('');}}><ChevronLeft size={20}/></button>
@@ -240,7 +240,7 @@ export function Reports({ data, onAction }) {
 export function FixedBills({ data, onAction }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   return <>
-    <div className="page-heading"><div><div className="eyebrow"><span/> COMMITMENTS</div><h1>Fixed bills</h1><p>Manage recurring bills and loan installments.</p></div>
+    <div className="page-heading"><div><h1>Fixed bills</h1><p>Manage recurring bills and loan installments.</p></div>
       <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
     <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Monthly bills" value={money(sum(data.bills),currency)} detail={data.bills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Active loan payments" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/></div>
@@ -256,7 +256,7 @@ export function Budget({ data, onAction, saveSettings, busy }) {
   const currency = data.settings.currency, t = totals(data,localDate().slice(0,7));
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
-    <div className="page-heading"><div><div className="eyebrow"><span/> PLANNING</div><h1>Budget planner</h1><p>Plan your income with the 50/30/20 rule.</p></div>
+    <div className="page-heading"><div><h1>Budget planner</h1><p>Plan your income with the 50/30/20 rule.</p></div>
       <button className="primary" onClick={() => onAction('settings')}><Settings2 size={17}/> Financial settings</button></div>
     <section className="panel"><div className="panel-heading"><div><h2>Monthly income</h2><p>Your budget starts here</p></div><CircleDollarSign size={22}/></div>
       <strong className="budget-income">{money(t.salary,currency)}</strong>

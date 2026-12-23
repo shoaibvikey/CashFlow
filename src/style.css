@@ -29,9 +29,8 @@ svg { flex-shrink: 0; }
 .brand-mark svg { width: 31px; height: 31px; }
 .brand-dot { color: var(--purple); }
 .sidebar-scroll { padding: 30px 14px; flex: 1; overflow: auto; }
-.side-label { margin: 0 13px 10px; font-size: 10px; letter-spacing: 1.35px; font-weight: 750; color: #76778d; text-transform: uppercase; }
-.second-label { margin-top: 30px; }
 .nav-list { display: flex; flex-direction: column; gap: 4px; }
+.nav-secondary { margin-top: 22px; }
 .nav-item { display: flex; align-items: center; gap: 13px; min-height: 43px; padding: 0 13px; text-align: left; border-radius: 10px; font-size: 14px; font-weight: 550; color: #656880; }
 .nav-item:hover { background: #f1effa; color: var(--purple-dark); }
 .nav-item.active { color: #5944c9; background: #ece8ff; font-weight: 700; }
@@ -43,25 +42,12 @@ svg { flex-shrink: 0; }
 .account-info strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-info small { color: var(--muted); font-size: 12px; }
 .main-area { flex: 1; min-width: 0; }
-.topbar { height: 78px; background: #fff; border-bottom: 1px solid var(--line); padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.breadcrumbs, .topbar-right, .top-date { display: flex; align-items: center; }
-.breadcrumbs { gap: 11px; font-size: 14px; color: var(--muted); }
-.breadcrumbs strong { color: var(--ink); font-weight: 650; }
-.crumb-sep { color: #b3b2c3; }
-.topbar-right { gap: 17px; }
-.top-date { color: var(--muted); gap: 8px; font-size: 13px; }
-.top-account { position: relative; }
 .account-menu { position: absolute; z-index: 12; background: white; border: 1px solid var(--line); box-shadow: 0 8px 28px #29224725; border-radius: 12px; min-width: 200px; padding: 5px; }
-.top-account .account-menu { right: 0; top: 45px; }
 .sidebar-footer .account-menu { left: 12px; bottom: 76px; }
 .account-menu button { display: flex; gap: 9px; align-items: center; text-align: left; padding: 11px; border-radius: 8px; width: 100%; font-size: 14px; }
 .account-menu button:hover { background: var(--soft); color: var(--purple-dark); }
-.demo-badge { font-size: 11px; color: var(--purple-dark); background: var(--soft); border-radius: 20px; padding: 5px 10px; font-weight: 700; }
-.mobile-menu, .mobile-brand, .drawer-close, .drawer-backdrop { display: none; }
 .content { max-width: 1390px; margin: 0 auto; padding: 34px 40px 48px; }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.eyebrow { display: flex; align-items: center; gap: 7px; color: #6955cf; font-size: 10px; font-weight: 750; letter-spacing: 1.35px; margin-bottom: 8px; }
-.eyebrow span { width: 7px; height: 7px; border-radius: 50%; background: #7663e3; }
 h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px; font-weight: 760; }
 .page-heading p { color: var(--muted); font-size: 15px; margin-top: 7px; line-height: 1.5; }
 .primary, .secondary, .danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 680; white-space: nowrap; }
@@ -117,7 +103,6 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .category-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; color: var(--category-color); background: color-mix(in srgb,var(--category-color) 13%,white); }
 .icon-button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: #777990; flex: none; }
 .icon-button:hover { color: var(--purple-dark); background: var(--soft); }
-.icon-button.mobile-menu, .icon-button.drawer-close { display: none; }
 .row-edit { width: 26px; height: 28px; }
 .donut { width: min(165px,75%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; margin: 8px auto 20px; }
 .donut > div { width: 72%; aspect-ratio: 1; background: white; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; }
@@ -248,7 +233,6 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 @media (max-width: 1100px) {
   .sidebar { width: 200px; flex-basis: 200px; }
   .content { padding: 28px 24px 40px; }
-  .topbar { padding: 0 24px; }
   .overview-grid { grid-template-columns: minmax(0,1fr) 250px; }
   .compact .category-badge > span:last-child { display: none; }
   .metric-card { padding: 15px 12px; gap: 9px; }
@@ -262,20 +246,6 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
   .metric-card { flex-direction: column; }
 }
 @media (max-width: 760px) {
-  .sidebar { position: fixed; top: 0; left: 0; width: min(290px,calc(100vw - 42px)); height: 100dvh; transform: translateX(-100%); visibility: hidden; transition: transform .2s; z-index: 12; }
-  .sidebar-open { transform: translateX(0); visibility: visible; }
-  .drawer-backdrop { display: block; position: fixed; inset: 0; background: #211c3e55; z-index: 11; }
-  .icon-button.drawer-close, .icon-button.mobile-menu { display: grid; width: 42px; height: 42px; }
-  .drawer-close { margin-left: auto; }
-  .sidebar-brand { height: 64px; }
-  .nav-item { min-height: 46px; }
-  .topbar { position: sticky; top: 0; height: calc(62px + env(safe-area-inset-top,0px)); padding: env(safe-area-inset-top,0px) 13px 0; z-index: 4; }
-  .breadcrumbs, .top-date { display: none; }
-  .mobile-brand { display: block; margin-right: auto; }
-  .mobile-brand .brand { font-size: 23px; gap: 7px; }
-  .mobile-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
-  .mobile-brand .brand-mark svg { width: 25px; height: 25px; }
-  .topbar-right { gap: 8px; }
   .content { padding: 23px 15px calc(32px + env(safe-area-inset-bottom,0px)); }
   .page-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 17px; }
   h1 { font-size: 34px; letter-spacing: -1.5px; }
@@ -337,15 +307,15 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 .expense-calendar { touch-action: pan-y; }
 
 @media (max-width: 760px) {
-  .sidebar, .drawer-backdrop { display: none !important; }
+  .sidebar { display: none !important; }
   .mobile-nav { position: fixed; z-index: 9; inset: auto 0 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 5px 6px calc(5px + env(safe-area-inset-bottom,0px)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px #24213e0d; }
   .mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 51px; border-radius: 10px; color: var(--muted); font-size: 11px; font-weight: 600; }
   .mobile-nav button.active { color: var(--purple-dark); background: var(--soft); }
   .mobile-add { position: fixed; z-index: 7; right: 17px; bottom: calc(70px + env(safe-area-inset-bottom,0px)); display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--purple); color: white; box-shadow: 0 5px 16px #30225b45; }
-  .content { padding-bottom: calc(140px + env(safe-area-inset-bottom,0px)); }
+  .content { padding-top: calc(23px + env(safe-area-inset-top,0px)); padding-bottom: calc(140px + env(safe-area-inset-bottom,0px)); }
   .desktop-overview { display: none; }
   .mobile-overview { display: grid; gap: 12px; }
-  .mobile-greeting h1 { margin: 5px 0 2px; }
+  .mobile-greeting h1 { margin: 0 0 2px; }
   .mobile-greeting p { color: var(--muted); font-size: 14px; }
   .mobile-balance { display: grid; gap: 5px; padding: 21px; color: white; border-radius: 19px; background: linear-gradient(125deg,#28233f,var(--purple)); box-shadow: 0 6px 15px #30264d20; }
   .mobile-balance small, .mobile-balance span { color: #e3dcff; font-size: 13px; }
@@ -387,7 +357,7 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
   color: var(--ink);
   background: #181724;
 }
-[data-theme=dark] .sidebar, [data-theme=dark] .topbar, [data-theme=dark] .panel,
+[data-theme=dark] .sidebar, [data-theme=dark] .panel,
 [data-theme=dark] .metric-card, [data-theme=dark] .modal, [data-theme=dark] .account-menu,
 [data-theme=dark] .toast, [data-theme=dark] .mobile-nav, [data-theme=dark] .calendar-day,
 [data-theme=dark] .secondary, [data-theme=dark] .segmented .selected,

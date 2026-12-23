@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, CalendarDays, ChevronDown, LayoutDashboard, List, LogOut, Menu, Plus, Repeat2, Settings2, ShieldCheck, UserRound, Wallet, X } from 'lucide-react';
-import { changeData, emptyData, loadData, localDate, supabase } from './data';
+import { BarChart3, ChevronDown, LayoutDashboard, List, LogOut, Plus, Repeat2, Settings2, ShieldCheck, UserRound, Wallet, X } from 'lucide-react';
+import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, EntryForm, Modal } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
@@ -19,7 +19,7 @@ function App() {
   const [demo,setDemo] = useState(!supabase), [recovery,setRecovery] = useState(false), [gate,setGate] = useState('loading');
   const [page,setPage] = useState('Overview'), [data,setData] = useState(emptyData);
   const [loaded,setLoaded] = useState(false), [loadError,setLoadError] = useState(''), [reload,setReload] = useState(0);
-  const [modal,setModal] = useState(null), [busy,setBusy] = useState(false), [menu,setMenu] = useState(false);
+  const [modal,setModal] = useState(null), [busy,setBusy] = useState(false);
   const [account,setAccount] = useState(false), [toast,setToast] = useState('');
   const user = session?.user;
   const userId = demo ? null : user?.id;
@@ -71,7 +71,7 @@ function App() {
     return () => clearTimeout(t);
   },[toast]);
   const close = useCallback(() => { if (!busy) setModal(null); },[busy]);
-  function navigate(next) { setPage(next); setMenu(false); setAccount(false); window.scrollTo(0,0); }
+  function navigate(next) { setPage(next); setAccount(false); window.scrollTo(0,0); }
   function action(type,item = null,date = null) { setModal({type,item,date}); setAccount(false); }
   async function mutate(table,method,values,id) {
     setBusy(true);
@@ -106,15 +106,12 @@ function App() {
   const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
-    {menu && <button className="drawer-backdrop" aria-label="Close navigation" onClick={() => setMenu(false)}/>}
-    <aside className={'sidebar' + (menu?' sidebar-open':'')}>
-      <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" aria-label="Close navigation" onClick={() => setMenu(false)}><X size={20}/></button></div>
+    <aside className="sidebar">
+      <div className="sidebar-brand"><Brand/></div>
       <div className="sidebar-scroll">
-        <div className="side-label">Workspace</div>
         <nav className="nav-list" aria-label="Workspace">{pages.slice(0,3).map(([label,Icon]) =>
           <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={19}/>{label}</button>)}</nav>
-        <div className="side-label second-label">Manage</div>
-        <nav className="nav-list" aria-label="Manage">{pages.slice(3).map(([label,Icon]) =>
+        <nav className="nav-list nav-secondary" aria-label="Manage">{pages.slice(3).map(([label,Icon]) =>
           <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={19}/>{label}</button>)}</nav>
       </div>
       <div className="sidebar-footer"><button className="account-button" onClick={() => setAccount(account==='side'?false:'side')} aria-expanded={account==='side'}>
@@ -123,16 +120,6 @@ function App() {
       </div>
     </aside>
     <div className="main-area">
-      <header className="topbar">
-
-        <div className="breadcrumbs"><span>Workspace</span><span className="crumb-sep">/</span><strong>{page}</strong></div>
-        <div className="mobile-brand"><Brand/></div>
-        <div className="topbar-right"><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>
-          {demo && <span className="demo-badge">Demo</span>}
-          <div className="top-account"><button className="avatar" aria-label="Account menu" aria-expanded={account==='top'} onClick={() => setAccount(account==='top'?false:'top')}>{initials}</button>
-            {account==='top' && <AccountMenu demo={demo} action={action} signOut={signOut} navigate={navigate}/>}</div>
-        </div>
-      </header>
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
           !loaded ? <div className="loading">Loading your workspace…</div> : <View key={page} {...props}/>}
