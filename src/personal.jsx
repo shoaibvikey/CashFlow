@@ -1,20 +1,22 @@
 import React, { useCallback, useState } from 'react';
-import { CalendarDays, Check, ChevronRight, Moon, Plus, ShieldCheck, SlidersHorizontal, Sun, Target, Wallet } from 'lucide-react';
-import { CategoryBadge, Modal, money } from './components';
-import { displayDate, id, localDate } from './data';
+import { CalendarDays, Check, ChevronRight, LogOut, Moon, Plus, ShieldCheck, SlidersHorizontal, Sun, Target, Wallet } from 'lucide-react';
+import { Modal, money } from './components';
+import { id } from './data';
 import { InstallButton } from './install';
 
 const accents = ['#6554d9','#2563b8','#167c72','#a33c75','#a25817'];
-const cardOptions = [['bills','Upcoming payments'],['goals','Savings goals'],['weekly','Weekly summary'],['recent','Recent expenses']];
+const cardOptions = [['bills','Upcoming payments'],['goals','Savings goals'],['weekly','Spending chart'],['recent','Recent expenses']];
 
 export function Profile({ data, preferences, name, saveSettings, busy, onAction, navigate, demo, signOut }) {
-  const [draft,setDraft] = useState(() => ({displayName:preferences.displayName || name, theme:preferences.theme || 'light',
+  const [draft,updateDraft] = useState(() => ({displayName:preferences.displayName || name, theme:preferences.theme || 'light',
     accent:preferences.accent || accents[0], favoriteCategories:preferences.favoriteCategories || [],
     hiddenCards:preferences.hiddenCards || []}));
   const [message,setMessage] = useState(''), [error,setError] = useState('');
+  function setDraft(next) {
+    updateDraft(next); setMessage('');
+  }
   function toggle(key, value) {
     setDraft(d => ({...d,[key]:d[key].includes(value) ? d[key].filter(v => v !== value) : [...d[key],value]}));
-    setMessage('');
   }
   async function save(e) {
     e.preventDefault(); setError(''); setMessage('');
@@ -39,8 +41,9 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
       </section>
       <section className="panel profile-card profile-favorites">
       <fieldset><legend>Favorite categories</legend>
+        {!data.categories.some(c => !c.archived) && <button type="button" className="text-button" onClick={() => onAction('categories')}>Add categories</button>}
         <div className="preference-options">{data.categories.filter(c => !c.archived).map(c => <button type="button" key={c.id}
-          aria-pressed={draft.favoriteCategories.includes(c.id)} onClick={() => toggle('favoriteCategories',c.id)}>{c.name}</button>)}</div></fieldset>
+          aria-pressed={draft.favoriteCategories.includes(c.id)} onClick={() => toggle('favoriteCategories',c.id)}><span className="legend-dot" style={{background:c.color}}/>{c.name}</button>)}</div></fieldset>
       </section>
       <div className="profile-save">
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-notice" role="status">{message}</p>}
@@ -53,7 +56,7 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
       <button onClick={() => onAction('categories')}><SlidersHorizontal size={19}/> Manage categories <ChevronRight size={18}/></button>
       {!demo && <button onClick={() => onAction('mfa')}><ShieldCheck size={19}/> Two-factor security <ChevronRight size={18}/></button>}
       <InstallButton/>
-      <button onClick={signOut}>{demo?'Go to sign in':'Sign out'} <ChevronRight size={18}/></button>
+      <button onClick={signOut}><LogOut size={19}/>{demo?'Go to sign in':'Sign out'} <ChevronRight size={18}/></button>
     </section>
   </>;
 }
@@ -95,67 +98,4 @@ export function Goals({ data, saveSettings, busy }) {
         <button className="delete-link" onClick={() => setConfirm(true)}>Remove goal</button>)}
     </Modal>}
   </section>;
-}
-
-export function MobileOverview({ data, name, preferences, onAction, navigate }) {
-  const currency = data.settings.currency, today = localDate(), month = today.slice(0,7);
-  const expenses = data.expenses.filter(e => e.date.startsWith(month));
-  const spent = expenses.reduce((n,e) => n+Number(e.amount),0);
-  const fixed = data.bills.reduce((n,b) => n+Number(b.amount),0) + data.loans.filter(l => {
-    const [y,m] = month.split('-').map(Number), [sy,sm] = l.start_date.split('-').map(Number);
-    const elapsed = (y-sy)*12+m-sm;
-    return elapsed>=0 && elapsed<Number(l.installments);
-  }).reduce((n,l) => n+Number(l.amount),0);
-  const available = Number(data.settings.salary)*.8-fixed-spent;
-  const daily = data.expenses.filter(e => e.date===today).reduce((n,e) => n+Number(e.amount),0);
-  const limit = Number(data.settings.daily_limit);
-  const hidden = preferences.hiddenCards || [];
-  const now = new Date();
-  function dueDate(day, year = now.getFullYear(), month = now.getMonth()) {
-    const last = new Date(year,month+1,0).getDate();
-    return localDate(new Date(year,month,Math.min(day,last)));
-  }
-  const bills = data.bills.filter(b => b.due_day).map(b => {
-    const current = dueDate(b.due_day);
-    return {...b,date:current < today ? dueDate(b.due_day,now.getFullYear(),now.getMonth()+1) : current};
-  });
-  const loans = data.loans.flatMap(l => {
-    const [year,month,day] = l.start_date.split('-').map(Number);
-    const first = l.start_date > today ? l.start_date : dueDate(day);
-    const date = first < today ? dueDate(day,now.getFullYear(),now.getMonth()+1) : first;
-    const [dy,dm] = date.split('-').map(Number);
-    const elapsed = (dy-year)*12+dm-month;
-    return elapsed >= 0 && elapsed < Number(l.installments) ? [{...l,date}] : [];
-  });
-  const upcoming = [...bills,...loans].sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
-  const weekStart = new Date(); weekStart.setDate(weekStart.getDate()-6);
-  const week = data.expenses.filter(e => e.date>=localDate(weekStart) && e.date<=today);
-  const weekly = week.reduce((n,e) => n+Number(e.amount),0);
-  const recent = [...data.expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5);
-  return <div className="mobile-overview">
-    <div className="mobile-greeting"><h1>Hi, {name === 'Demo workspace' ? 'there' : name.split(' ')[0]}</h1>
-      <p>{displayDate(today,{weekday:'long',day:'numeric',month:'long'})}</p></div>
-    <section className="mobile-balance"><small>Available to spend</small><strong>{money(available,currency)}</strong>
-      <span>After spending, commitments and 20% savings</span></section>
-    <section className="mobile-daily panel"><div><small>Spent today</small><strong>{money(daily,currency,2)}</strong></div>
-      <div><small>Daily limit left</small><strong>{limit ? money(limit-daily,currency) : 'Set limit'}</strong></div>
-      {!limit && <button className="text-button" onClick={() => onAction('settings')}>Set spending limit</button>}</section>
-    {!hidden.includes('bills') && <section className="panel mobile-card"><div className="panel-heading"><h2>Upcoming payments</h2>
-      <button className="text-button" onClick={() => navigate('Fixed bills')}>View all</button></div>
-      {upcoming.length ? upcoming.map(b => <div className="mobile-list-row" key={b.id}><span><strong>{b.name}</strong>
-        <small>{displayDate(b.date)}</small></span><b>{money(b.amount,currency)}</b></div>) :
-        <p className="muted-copy">Add a due day to a fixed bill or a loan to see it here.</p>}</section>}
-    {!hidden.includes('goals') && <section className="panel mobile-card"><div className="panel-heading"><h2>Savings goals</h2>
-      <button className="text-button" onClick={() => navigate('Budget')}>View goals</button></div>
-      {(data.settings.goals || []).length ? data.settings.goals.map(g => <div className="mobile-list-row" key={g.id}><span><strong>{g.name}</strong>
-        <span className="goal-track"><span style={{width:Math.min(100,g.saved/g.target*100)+'%'}}/></span></span><b>{Math.round(g.saved/g.target*100)}%</b></div>) :
-        <p className="muted-copy">Set a savings goal in Budget.</p>}</section>}
-    {!hidden.includes('weekly') && <section className="panel mobile-card"><div className="panel-heading"><h2>Last 7 days</h2><button className="text-button" onClick={() => navigate('Reports')}>Reports</button></div>
-      <strong className="weekly-value">{money(weekly,currency)}</strong><p className="muted-copy">{week.length} transactions</p></section>}
-    {!hidden.includes('recent') && <section className="panel mobile-card"><div className="panel-heading"><h2>Recent expenses</h2>
-      <button className="text-button" onClick={() => navigate('Expenses')}>View all</button></div>
-      {recent.length ? recent.map(e => <button className="mobile-list-row" key={e.id} onClick={() => onAction('expense',e)}>
-        <span><CategoryBadge category={data.categories.find(c => c.id===e.category_id)}/><small>{displayDate(e.date)}</small></span>
-        <b>{money(e.amount,currency,2)}</b></button>) : <p className="muted-copy">No expenses yet.</p>}</section>}
-  </div>;
 }

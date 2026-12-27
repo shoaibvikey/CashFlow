@@ -1,21 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, ChevronDown, LayoutDashboard, List, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronRight, CircleCheck, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, EntryForm, Modal } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
-import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
+import { Budget, Expenses, FixedBills, Reports } from './views';
+import { Overview } from './overview';
 import { Profile } from './personal';
 import { Challenges } from './challenges';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
+import './workspace.css';
+import './overview.css';
+import './auth.css';
+import './reports.css';
+import './challenges.css';
 import './motion.css';
 
 const pages = [
-  ['Overview',LayoutDashboard], ['Expenses',List], ['Reports',BarChart3],
+  ['Overview',LayoutDashboard], ['Expenses',ReceiptText], ['Reports',BarChart3],
   ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy],
 ];
+const morePages = [...pages.slice(3), ['Profile',UserRound]];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
 function assuranceKey(session) {
@@ -45,14 +52,11 @@ function App() {
   const preferences = data.settings?.preferences || {};
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = preferences.theme || 'light';
+    root.dataset.theme = preferences.theme === 'dark' ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       'content', preferences.theme === 'dark' ? '#242335' : '#ffffff'
     );
-    root.style.setProperty('--accent', preferences.accent || '#6554d9');
     root.style.setProperty('--purple', preferences.accent || '#6554d9');
-    root.style.setProperty('--purple-dark', 'color-mix(in srgb, ' + (preferences.accent || '#6554d9') + ', #21164f 25%)');
-    root.style.setProperty('--soft', 'color-mix(in srgb, ' + (preferences.accent || '#6554d9') + ' 12%, white)');
   }, [preferences.theme, preferences.accent]);
   useEffect(() => {
     if (!supabase) return;
@@ -110,13 +114,14 @@ function App() {
     return () => clearTimeout(t);
   },[toast]);
   const close = useCallback(() => { if (!busy) setModal(null); },[busy]);
-  function navigate(next) { setPage(next); setAccount(false); window.scrollTo(0,0); }
-  function action(type,item = null,date = null) { setModal({type,item,date}); setAccount(false); }
+  function navigate(next) { setToast(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
+  function action(type,item = null,date = null) { setToast(''); setModal({type,item,date}); setAccount(false); }
   async function mutate(table,method,values,id) {
     setBusy(true); dataRevision.current++;
     try {
       const next = await changeData(userId,table,method,values,id);
-      dataRevision.current++; setData(next); setToast('Changes saved');
+      dataRevision.current++; setData(next);
+      if (!values?.preferences) setToast('Changes saved');
     }
     finally { setBusy(false); }
   }
@@ -144,19 +149,20 @@ function App() {
   if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <SkeletonShell page={page}/>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
-  const props = {data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
+  const props = {data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
   const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Challenges:Challenges, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="sidebar-brand"><Brand/></div>
+      <button className="sidebar-brand" aria-label="CashFlow home" onClick={() => navigate('Overview')}><Brand/></button>
       <div className="sidebar-scroll">
-        <nav className="nav-list" aria-label="Workspace">{pages.slice(0,3).map(([label,Icon]) =>
-          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={19}/>{label}</button>)}</nav>
-        <nav className="nav-list nav-secondary" aria-label="Manage">{pages.slice(3).map(([label,Icon]) =>
-          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={19}/>{label}</button>)}</nav>
+        <nav className="nav-list" aria-label="Workspace">{pages.map(([label,Icon]) =>
+          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/>{label}</button>)}</nav>
       </div>
-      <div className="sidebar-footer"><button className="account-button" onClick={() => setAccount(account==='side'?false:'side')} aria-expanded={account==='side'}>
+      <button className="nav-item sidebar-settings" onClick={() => action('settings')}><Settings2 size={20}/>Financial settings</button>
+      <div className="sidebar-footer" onKeyDown={e => { if (e.key === 'Escape') {setAccount(false); e.currentTarget.querySelector('button').focus();} }}
+        onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setAccount(false); }}>
+        <button className="account-button" onClick={() => setAccount(account==='side'?false:'side')} aria-expanded={account==='side'}>
         <span className="avatar">{initials}</span><span className="account-info"><strong>{name}</strong><small>{demo?'Local preview':'Personal account'}</small></span><ChevronDown size={16}/></button>
         {account==='side' && <AccountMenu demo={demo} action={action} signOut={signOut} navigate={navigate}/>}
       </div>
@@ -168,12 +174,21 @@ function App() {
             <div className="page-enter" key={page}><View {...props}/></div>}
       </main>
     </div>
-    <nav className="mobile-nav" aria-label="Mobile navigation">{[
-      ['Overview','Home',LayoutDashboard],['Expenses','Expenses',List],['Reports','Reports',BarChart3],
-      ['Budget','Budget',Wallet],['Challenges','Challenges',Trophy],['Profile','Profile',UserRound]
-    ].map(([target,label,Icon]) => <button key={target} className={page===target?'active':''}
-      aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={21}/><span>{label}</span></button>)}</nav>
-    <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={25}/></button>
+    <nav className="mobile-nav" aria-label="Mobile navigation">
+      {pages.slice(0,3).map(([target,Icon],index) => <React.Fragment key={target}>
+        {index===2 && <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={26}/></button>}
+        <button className={page===target?'active':''}
+          aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={22}/><span>{target==='Overview'?'Home':target}</span></button>
+      </React.Fragment>)}
+      <button aria-haspopup="dialog" aria-expanded={modal?.type==='more'} className={morePages.some(([p])=>p===page)?'active':''} onClick={() => action('more')}>
+        <Ellipsis size={23}/><span>More</span></button>
+    </nav>
+    {modal?.type === 'more' && <Modal title="More" onClose={close}>
+      <nav className="more-links" aria-label="More pages">{morePages.map(([label,Icon]) =>
+        <button key={label} aria-current={page===label?'page':undefined} onClick={() => navigate(label)}>
+          <Icon size={20}/>{label}<ChevronRight size={18}/>
+        </button>)}</nav>
+    </Modal>}
     {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
       <CategoryManager categories={data.categories} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>
@@ -185,13 +200,12 @@ function App() {
         <button className="secondary" onClick={() => setModal({...modal,confirm:false})}>Cancel</button><button className="danger" disabled={busy} onClick={remove}>Confirm delete</button></div></div>}
     </Modal>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}
-    {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
+    {toast && <div className="toast" role="status">{toast==='Changes saved' && <CircleCheck size={19}/>}{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
   </div>;
 }
 function AccountMenu({demo,action,signOut,navigate}) {
   return <div className="account-menu">
     <button onClick={() => navigate('Profile')}><UserRound size={17}/> Profile & preferences</button>
-    <button onClick={() => action('settings')}><Settings2 size={17}/> Financial settings</button>
     {!demo && <button onClick={() => action('mfa')}><ShieldCheck size={17}/> Two-factor security</button>}
     <button onClick={signOut}><LogOut size={17}/>{demo?'Go to sign in':'Sign out'}</button>
   </div>;

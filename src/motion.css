@@ -11,16 +11,16 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .page-enter { animation: page-reveal 220ms ease-out; }
-.page-enter .page-heading, .page-enter .mobile-greeting {
+.page-enter .page-heading {
   animation: heading-reveal 300ms cubic-bezier(.2,.7,.2,1);
 }
 .page-enter .metric-card, .page-enter .panel {
   animation: page-reveal 260ms ease-out backwards;
   animation-delay: 60ms;
 }
-.page-enter .metrics .metric-card:nth-child(2) { animation-delay: 90ms; }
-.page-enter .metrics .metric-card:nth-child(3) { animation-delay: 120ms; }
-.page-enter .overview-grid .panel { animation-delay: 130ms; }
+.page-enter :is(.metrics, .dashboard-metrics) .metric-card:nth-child(2) { animation-delay: 90ms; }
+.page-enter .dashboard-metrics .metric-card:nth-child(3) { animation-delay: 120ms; }
+.page-enter .dashboard .recent, .page-enter .dashboard .category-share { animation-delay: 130ms; }
 .overlay { animation: page-reveal 180ms ease-out; }
 .modal { animation: dialog-reveal 240ms cubic-bezier(.2,.7,.2,1); }
 .primary, .secondary, .danger, .icon-button, .nav-item, .mobile-nav button,
@@ -37,7 +37,7 @@
   .modal { animation-name: heading-reveal; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .page-enter .page-heading, .page-enter .mobile-greeting,
+  .page-enter, .page-enter .page-heading,
   .page-enter .metric-card, .page-enter .panel, .overlay, .modal {
     animation: none !important;
   }

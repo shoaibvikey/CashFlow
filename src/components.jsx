@@ -1,5 +1,6 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ArrowUpRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Archive, Plus } from 'lucide-react';
+import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Archive, Plus } from 'lucide-react';
 import { displayDate, localDate, palette } from './data';
 
 export function Brand() {
@@ -43,13 +44,13 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
     document.addEventListener('keydown', key);
     return () => { document.body.style.overflow = original; document.removeEventListener('keydown', key); previous?.focus(); };
   }, [onClose]);
-  return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+  return createPortal(<div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className={'modal' + (wide ? ' modal-wide' : '')} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
       <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
         <button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={20}/></button></div>
       {children}
     </section>
-  </div>;
+  </div>, document.body);
 }
 export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, busy }) {
   const [error, setError] = useState('');
@@ -79,7 +80,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
   }
   return <form onSubmit={submit} className="entry-form">
     {type === 'expense' && <>
-      <label>Amount<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>
+      <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>
       {!!suggested.length && <div className="category-suggestions"><span>Favorites & recent</span><div>{suggested.map(c =>
         <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
       <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
@@ -93,9 +94,9 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
       <label>Date<input type="date" name="date" required defaultValue={item?.date || date || localDate()}/></label>
-      <label>Note <span className="optional">optional</span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
+      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
-    {type === 'bill' && <label>Monthly due day <span className="optional">optional</span>
+    {type === 'bill' && <label><span>Monthly due day <small className="optional">(optional)</small></span>
       <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>}
     {type === 'loan' && <>
       <label>Total installments<input name="installments" type="number" min="1" max="1200" step="1" required defaultValue={item?.installments || ''}/></label>
@@ -150,19 +151,28 @@ export function CategoryManager({ categories, onChange, busy }) {
 export function Empty({ title, children }) {
   return <div className="empty"><span className="empty-icon"><Wallet size={22}/></span><strong>{title}</strong>{children && <p>{children}</p>}</div>;
 }
-export function ExpenseTable({ expenses, categories, currency, onEdit, compact = false }) {
-  const byId = Object.fromEntries(categories.map(c => [c.id, c]));
-  if (!expenses.length) return <Empty title="No expenses yet">Add an expense to start tracking your spending.</Empty>;
-  return <div className="table-wrap"><table className={'expense-table' + (compact ? ' compact' : '')}>
-    <thead><tr><th>Expense</th><th>Category</th><th>Date</th><th className="amount-cell">Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
-    <tbody>{expenses.map(e => <tr key={e.id}>
-      <td className="expense-name">{e.note || byId[e.category_id]?.name || 'Expense'}</td>
-      <td><CategoryBadge category={byId[e.category_id]}/></td>
-      <td className="date-cell">{displayDate(e.date, { day: 'numeric', month: 'short' })}</td>
-      <td className="amount-cell">{money(e.amount, currency, 2)}</td>
-      <td><button className="icon-button row-edit" aria-label={'Edit ' + (e.note || 'expense')} onClick={() => onEdit(e)}><Pencil size={16}/></button></td>
-    </tr>)}</tbody>
-  </table></div>;
+export function ExpenseList({ expenses, categories, currency, onEdit }) {
+  const byId = new Map(categories.map(c => [c.id, c]));
+  if (!expenses.length) return <Empty title="No expenses yet"/>;
+  return <div className="transactions">
+    {expenses.map(e => {
+      const category = byId.get(e.category_id);
+      const label = (category?.name || 'Uncategorized') + (category?.archived ? ' (archived)' : '');
+      const date = displayDate(e.date, { day:'numeric', month:'short', ...(e.date.slice(0,4) !== localDate().slice(0,4) && { year:'numeric' }) });
+      const amount = money(e.amount,currency,2);
+      return <button className="transaction" key={e.id} onClick={() => onEdit(e)}
+        aria-label={'Edit ' + (e.note ? e.note + ', ' : '') + label + ', ' + date + ', ' + amount}>
+        <span className="category-icon" style={{'--category-color':category?.color || 'var(--purple)'}}>
+          <CategoryIcon name={category?.name} size={19}/>
+        </span>
+        <span className="transaction-name">
+          <strong>{e.note || label}</strong>
+          <small>{e.note && e.note !== label && <span>{label}</span>}<time dateTime={e.date}>{date}</time></small>
+        </span>
+        <b>{amount}</b><ChevronRight size={16}/>
+      </button>;
+    })}
+  </div>;
 }
 export function LinkButton({ children, onClick }) {
   return <button className="link-button" onClick={onClick}>{children}<ArrowUpRight size={15}/></button>;
