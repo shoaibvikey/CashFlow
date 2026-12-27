@@ -1,6 +1,6 @@
 # CashFlow
 
-A responsive personal finance workspace built with React, Vite, Lucide and Supabase. The layout follows the purple navigation, cards and forms used by Taskflow.
+A responsive personal finance workspace built with React, Vite, Lucide and Supabase. The interface adapts to phones, tablets and desktops, with light and dark themes.
 
 ## Run locally
 
@@ -27,17 +27,186 @@ The Supabase Site URL is set to `https://shoaibvikey.github.io/CashFlow/`. The d
 
 ## Features
 
-- Overview with monthly available funds, spending chart, fixed commitments and category breakdown
-- Daily entry for today or yesterday, expense editing and deletion, category management and history filters
-- Calendar, day-wise and monthly reports, with a configurable daily spending limit
-- Mobile bottom navigation, quick expense sheets and swipeable calendar months
-- Profile preferences, favorite categories, dark mode and accent colors
-- Savings goals and upcoming payments with optional monthly bill due days
-- Recurring bills, loans and installment schedules
-- Income settings, currency display and 50/30/20 budget planning
-- Responsive navigation, account authentication and a separate local demo workspace
+- Overview with available funds, spending charts and category breakdowns
+- Expense history, quick daily entry and category management
+- Calendar reports with daily details and monthly heatmaps
+- Recurring bills, loans, savings goals and 50/30/20 budgeting
+- Optional financial challenges with saved progress
+- Profile preferences, responsive navigation and installable web app
+- Email authentication, optional authenticator verification and a local demo
 
 Archived categories remain visible on historical expenses. Loans count toward fixed commitments during their installment months. Changing currency changes display units without converting amounts.
+
+## Screen guide
+
+The gallery contains 47 screenshots of the local demo with sample data. Phone captures are 390 pixels wide and desktop captures are 1440 pixels wide. Some workflow captures reflect changes made during testing. Select an image to open it at full size.
+
+### Sign in
+
+Sign in with email or configured providers, create an account, recover a password, explore the local demo or install the app. The desktop savings illustration uses sample figures.
+
+[![Sign in on phone](docs/screenshots/auth-phone.png)](docs/screenshots/auth-phone.png)
+[![Sign in on desktop](docs/screenshots/auth-desktop.png)](docs/screenshots/auth-desktop.png)
+
+### Overview
+
+Available funds subtract bills, spending and the 20% savings allocation from income. Hide the balance with the eye button. Switch the spending chart between seven days and month to date, and open recent expenses. Desktop adds fixed commitments, safe daily spending and category shares.
+
+[![Overview on phone](docs/screenshots/overview-phone.png)](docs/screenshots/overview-phone.png)
+[![Overview on desktop](docs/screenshots/overview-desktop.png)](docs/screenshots/overview-desktop.png)
+
+### Expenses
+
+Search notes and category names, filter by month and category, and select a transaction to edit. Phone tabs switch between history and daily entry. Desktop shows both.
+
+[![Expenses on phone](docs/screenshots/expenses-phone.png)](docs/screenshots/expenses-phone.png)
+[![Expenses on desktop](docs/screenshots/expenses-desktop.png)](docs/screenshots/expenses-desktop.png)
+
+### Reports
+
+Navigate months with arrows or swipe the calendar. The summary shows monthly spending and averages. Select a date to open its daily breakdown.
+
+[![Reports on phone](docs/screenshots/reports-phone.png)](docs/screenshots/reports-phone.png)
+[![Reports on desktop](docs/screenshots/reports-desktop.png)](docs/screenshots/reports-desktop.png)
+
+### Fixed bills
+
+Add and edit recurring bills and loans. A bill can have a monthly due day. Active loan installments count toward fixed commitments.
+
+[![Fixed bills on phone](docs/screenshots/bills-phone.png)](docs/screenshots/bills-phone.png)
+[![Fixed bills on desktop](docs/screenshots/bills-desktop.png)](docs/screenshots/bills-desktop.png)
+
+### Budget
+
+Set income and spending limits in financial settings. The planner calculates 50% needs, 30% wants and 20% savings, and compares fixed commitments with the needs target.
+
+[![Budget on phone](docs/screenshots/budget-phone.png)](docs/screenshots/budget-phone.png)
+[![Budget on desktop](docs/screenshots/budget-desktop.png)](docs/screenshots/budget-desktop.png)
+
+### Challenges
+
+The main page shows enrolled challenges and progress. Take challenge opens the catalog. The information button explains each challenge.
+
+[![Challenges on phone](docs/screenshots/challenges-phone.png)](docs/screenshots/challenges-phone.png)
+[![Challenges on desktop](docs/screenshots/challenges-desktop.png)](docs/screenshots/challenges-desktop.png)
+
+### Add expense
+
+Use the phone plus button or desktop Add expense. Enter an amount, category, date and optional note. Saving updates spending totals.
+
+[![Add expense on phone](docs/screenshots/add-expense-phone.png)](docs/screenshots/add-expense-phone.png)
+[![Add expense on desktop](docs/screenshots/add-expense-desktop.png)](docs/screenshots/add-expense-desktop.png)
+
+### Edit expense
+
+Select a transaction to change its amount, category, date or note. Save changes or confirm deletion to remove it.
+
+[![Edit expense on phone](docs/screenshots/edit-expense-phone.png)](docs/screenshots/edit-expense-phone.png)
+[![Edit expense on desktop](docs/screenshots/edit-expense-desktop.png)](docs/screenshots/edit-expense-desktop.png)
+
+### Manage categories
+
+Create categories with names and colors, edit them, or archive them. Archived categories remain on historical expenses and can be restored.
+
+[![Manage categories on phone](docs/screenshots/categories-phone.png)](docs/screenshots/categories-phone.png)
+[![Manage categories on desktop](docs/screenshots/categories-desktop.png)](docs/screenshots/categories-desktop.png)
+
+### Daily entry
+
+Choose Today or Yesterday, enter an amount beside a category and save. Each save creates an expense on the selected date.
+
+[![Daily entry on phone](docs/screenshots/daily-entry-phone.png)](docs/screenshots/daily-entry-phone.png)
+[![Daily entry on desktop](docs/screenshots/daily-entry-desktop.png)](docs/screenshots/daily-entry-desktop.png)
+
+### Monthly breakdown
+
+Select the heatmap or View all to see all categories with amounts and percentages. The 100 squares represent rounded percentage shares.
+
+[![Monthly breakdown on phone](docs/screenshots/monthly-breakdown-phone.png)](docs/screenshots/monthly-breakdown-phone.png)
+[![Monthly breakdown on desktop](docs/screenshots/monthly-breakdown-desktop.png)](docs/screenshots/monthly-breakdown-desktop.png)
+
+### Daily breakdown
+
+Select a calendar day to see its total and category heatmap. Expand Transactions to list expenses, open one to edit, or add an expense for that date.
+
+[![Daily breakdown on phone](docs/screenshots/daily-breakdown-phone.png)](docs/screenshots/daily-breakdown-phone.png)
+[![Daily breakdown on desktop](docs/screenshots/daily-breakdown-desktop.png)](docs/screenshots/daily-breakdown-desktop.png)
+
+### Previous month
+
+The previous-month arrow opens historical spending. Today returns to the current month.
+
+[![Previous month on phone](docs/screenshots/previous-month-phone.png)](docs/screenshots/previous-month-phone.png)
+[![Previous month on desktop](docs/screenshots/previous-month-desktop.png)](docs/screenshots/previous-month-desktop.png)
+
+### Loan form
+
+Enter the loan name, monthly EMI, installment count and start date. Active installments contribute to fixed commitments.
+
+[![Loan form on phone](docs/screenshots/add-loan-phone.png)](docs/screenshots/add-loan-phone.png)
+[![Loan form on desktop](docs/screenshots/add-loan-desktop.png)](docs/screenshots/add-loan-desktop.png)
+
+### Savings goal
+
+Add a named target and saved amount. Edit the goal as savings grow to update its progress bar.
+
+[![Savings goal on phone](docs/screenshots/savings-goal-phone.png)](docs/screenshots/savings-goal-phone.png)
+[![Savings goal on desktop](docs/screenshots/savings-goal-desktop.png)](docs/screenshots/savings-goal-desktop.png)
+
+### Challenge catalog
+
+Browse the rupee savings challenge, no-spend days, emergency fund, weekly budget review and weekly savings. Read the description before joining.
+
+[![Challenge catalog on phone](docs/screenshots/challenge-catalog-phone.png)](docs/screenshots/challenge-catalog-phone.png)
+[![Challenge catalog on desktop](docs/screenshots/challenge-catalog-desktop.png)](docs/screenshots/challenge-catalog-desktop.png)
+
+### Rupee challenge
+
+Mark any number from 1 to 365 after saving that amount. Search or filter the grid. Marked amounts add toward the ₹66,795 target.
+
+[![Rupee challenge on phone](docs/screenshots/rupee-challenge-phone.png)](docs/screenshots/rupee-challenge-phone.png)
+[![Rupee challenge on desktop](docs/screenshots/rupee-challenge-desktop.png)](docs/screenshots/rupee-challenge-desktop.png)
+
+### Joined challenges
+
+After joining, a challenge appears on the main page with its saved progress. Open View progress to continue.
+
+[![Joined challenges on phone](docs/screenshots/joined-challenge-phone.png)](docs/screenshots/joined-challenge-phone.png)
+[![Joined challenges on desktop](docs/screenshots/joined-challenge-desktop.png)](docs/screenshots/joined-challenge-desktop.png)
+
+### Profile
+
+Set a display name, theme, accent and favorite categories. Choose phone dashboard cards and save preferences. Workspace settings provide financial, category, security and installation controls.
+
+[![Profile on phone](docs/screenshots/profile-phone.png)](docs/screenshots/profile-phone.png)
+[![Profile on desktop](docs/screenshots/profile-desktop.png)](docs/screenshots/profile-desktop.png)
+
+### Dark preferences
+
+Select Dark and an accent color, toggle dashboard cards and save preferences to apply the theme across the workspace.
+
+[![Dark preferences on phone](docs/screenshots/dark-profile-phone.png)](docs/screenshots/dark-profile-phone.png)
+[![Dark preferences on desktop](docs/screenshots/dark-profile-desktop.png)](docs/screenshots/dark-profile-desktop.png)
+
+### Dark overview
+
+Dark appearance applies to navigation, cards and charts. The selected accent controls interactive elements.
+
+[![Dark overview on phone](docs/screenshots/dark-overview-phone.png)](docs/screenshots/dark-overview-phone.png)
+[![Dark overview on desktop](docs/screenshots/dark-overview-desktop.png)](docs/screenshots/dark-overview-desktop.png)
+
+### Dark reports
+
+The calendar retains spending intensity and limit indicators, and the category heatmap retains category colors in dark mode.
+
+[![Dark reports on phone](docs/screenshots/dark-reports-phone.png)](docs/screenshots/dark-reports-phone.png)
+[![Dark reports on desktop](docs/screenshots/dark-reports-desktop.png)](docs/screenshots/dark-reports-desktop.png)
+
+### Tablet overview
+
+At tablet width, the sidebar remains visible and recent expenses and category breakdown stack to keep rows readable.
+
+[![Tablet overview](docs/screenshots/overview-tablet.png)](docs/screenshots/overview-tablet.png)
 
 ## Production build
 
