@@ -308,8 +308,8 @@ h1 { font-size: clamp(32px,3.2vw,44px); line-height: 1.1; letter-spacing: -1.9px
 
 @media (max-width: 760px) {
   .sidebar { display: none !important; }
-  .mobile-nav { position: fixed; z-index: 9; inset: auto 0 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 5px 6px calc(5px + env(safe-area-inset-bottom,0px)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px #24213e0d; }
-  .mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 51px; border-radius: 10px; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .mobile-nav { position: fixed; z-index: 9; inset: auto 0 0; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); padding: 5px 3px calc(5px + env(safe-area-inset-bottom,0px)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px #24213e0d; }
+  .mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 51px; min-width: 0; border-radius: 10px; color: var(--muted); font-size: clamp(9px,2.5vw,11px); font-weight: 600; }
   .mobile-nav button.active { color: var(--purple-dark); background: var(--soft); }
   .mobile-add { position: fixed; z-index: 7; right: 17px; bottom: calc(70px + env(safe-area-inset-bottom,0px)); display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--purple); color: white; box-shadow: 0 5px 16px #30225b45; }
   .content { padding-top: calc(23px + env(safe-area-inset-top,0px)); padding-bottom: calc(140px + env(safe-area-inset-bottom,0px)); }

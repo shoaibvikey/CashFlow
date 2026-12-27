@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, ChevronDown, LayoutDashboard, List, LogOut, Plus, Repeat2, Settings2, ShieldCheck, UserRound, Wallet, X } from 'lucide-react';
+import { BarChart3, ChevronDown, LayoutDashboard, List, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, EntryForm, Modal } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Overview, Reports } from './views';
 import { Profile } from './personal';
+import { Challenges } from './challenges';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
@@ -13,7 +14,7 @@ import './motion.css';
 
 const pages = [
   ['Overview',LayoutDashboard], ['Expenses',List], ['Reports',BarChart3],
-  ['Fixed bills',Repeat2], ['Budget',Wallet],
+  ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy],
 ];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
@@ -144,7 +145,7 @@ function App() {
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   const props = {data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
-  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Profile:Profile};
+  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Challenges:Challenges, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     <aside className="sidebar">
@@ -169,7 +170,7 @@ function App() {
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">{[
       ['Overview','Home',LayoutDashboard],['Expenses','Expenses',List],['Reports','Reports',BarChart3],
-      ['Budget','Budget',Wallet],['Profile','Profile',UserRound]
+      ['Budget','Budget',Wallet],['Challenges','Challenges',Trophy],['Profile','Profile',UserRound]
     ].map(([target,label,Icon]) => <button key={target} className={page===target?'active':''}
       aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={21}/><span>{label}</span></button>)}</nav>
     <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={25}/></button>

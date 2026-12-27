@@ -1,0 +1,27 @@
+.challenge-card { display: grid; gap: 20px; }
+.challenge-title { display: flex; align-items: center; gap: 12px; }
+.challenge-title p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.challenge-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.challenge-stats > div { display: grid; gap: 5px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.challenge-stats small { color: var(--muted); font-size: 12px; }
+.challenge-stats strong { font-size: clamp(18px,2.5vw,28px); letter-spacing: -.8px; overflow-wrap: anywhere; }
+.challenge-card > .primary { justify-self: start; }
+.challenge-progress { height: 9px; background: var(--soft); border-radius: 10px; overflow: hidden; }
+.challenge-progress span { display: block; height: 100%; background: var(--purple); border-radius: inherit; transition: width 200ms ease; }
+.challenge-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.challenge-tools h3 { margin: 0; font-size: 17px; }
+.challenge-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(42px,1fr)); gap: 7px; }
+.challenge-grid button { min-height: 42px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 9px; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.challenge-grid button.marked { background: var(--purple); border-color: var(--purple); color: white; text-decoration: line-through; }
+.challenge-grid button:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.challenge-footer { border-top: 1px solid var(--line); padding-top: 14px; }
+.challenge-complete { display: flex; align-items: center; gap: 6px; color: var(--purple-dark); font-weight: 650; }
+@media (max-width: 760px) {
+  .challenge-card { gap: 14px; }
+  .challenge-stats { gap: 6px; }
+  .challenge-stats > div { padding: 9px 6px; }
+  .challenge-grid { grid-template-columns: repeat(auto-fill,minmax(38px,1fr)); gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .challenge-progress span { transition: none; }
+}
