@@ -1,4 +1,8 @@
 .challenge-catalog { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 16px; }
+.challenge-heading { align-items: center; flex-wrap: wrap; }
+.challenge-empty { display: grid; gap: 10px; justify-items: start; }
+.challenge-empty p, .challenge-target { color: var(--muted); font-size: 14px; }
+.challenge-target { font-size: 12px; }
 .challenge-option { display: grid; align-content: start; gap: 10px; }
 .challenge-option p { color: var(--muted); font-size: 14px; }
 .challenge-option .secondary { justify-self: start; margin-top: 6px; }

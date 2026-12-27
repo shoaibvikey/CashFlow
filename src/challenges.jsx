@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowLeft, CalendarCheck, Check, CircleDollarSign, Info, PiggyBank, Shield, Trophy } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Check, CircleDollarSign, Info, PiggyBank, Plus, Shield, Trophy } from 'lucide-react';
 import { Modal, money } from './components';
 import { displayDate, id, localDate } from './data';
 import './challenges.css';
@@ -46,14 +46,23 @@ function progressFor(key, state) {
   if (key === 'emergency') return money(state.contributions.reduce((sum, c) => sum + c.amount, 0), 'INR', 2) + ' saved';
   return state.dates.length + ' / ' + (key === 'noSpend' ? 7 : key === 'review' ? 4 : 12) + (key === 'noSpend' ? ' days' : ' weeks');
 }
+function progressValues(key, state) {
+  const target = key === 'rupee' ? rupeeTarget : key === 'emergency' ? state.amount : key === 'weekly' ? state.amount * 12 : key === 'noSpend' ? 7 : 4;
+  const total = key === 'rupee' ? state.marked.reduce((s, n) => s + n, 0) :
+    key === 'emergency' ? state.contributions.reduce((s, c) => s + c.amount, 0) :
+    key === 'weekly' ? state.dates.length * state.amount : state.dates.length;
+  return { total, target };
+}
 
 export function Challenges({ preferences = {}, saveSettings, busy }) {
   const [selected, setSelected] = useState(null);
+  const [catalog, setCatalog] = useState(false);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
   const saving = useRef(false);
   const closeInfo = useCallback(() => setInfo(null), []);
   const current = challenges.find(c => c.key === selected);
+  const joined = challenges.filter(c => stateFor(c.key, preferences).enrolled);
   async function save(key, next) {
     if (saving.current || busy) return false;
     saving.current = true;
@@ -70,26 +79,50 @@ export function Challenges({ preferences = {}, saveSettings, busy }) {
     } finally { saving.current = false; }
   }
   function open(key) { setError(''); setSelected(key); window.scrollTo(0, 0); }
+  function showCatalog(value) {
+    setError(''); setSelected(null); setCatalog(value); window.scrollTo(0, 0);
+  }
   return <>
-    <div className="page-heading"><h1>Challenges</h1></div>
+    <div className="page-heading challenge-heading"><h1>{catalog && !current ? 'Take challenge' : 'Challenges'}</h1>
+      {!catalog && !current && <button className="primary" onClick={() => showCatalog(true)}><Plus size={18}/> Take challenge</button>}
+    </div>
     {current ? <>
-      <button className="challenge-back text-button" onClick={() => open(null)}><ArrowLeft size={16}/> All challenges</button>
+      <button className="challenge-back text-button" onClick={() => open(null)}><ArrowLeft size={16}/>{catalog ? 'Challenge catalog' : 'My challenges'}</button>
       <ChallengeDetail key={current.key} challenge={current} state={stateFor(current.key, preferences)}
-        onSave={next => save(current.key, next)} onInfo={() => setInfo(current)} busy={busy} error={error}/>
-    </> : <div className="challenge-catalog">
-      {challenges.map(c => {
+        onSave={async next => {
+          const saved = await save(current.key, next);
+          if (saved && !next.enrolled) showCatalog(false);
+          return saved;
+        }} onInfo={() => setInfo(current)} busy={busy} error={error}/>
+    </> : <>
+      {catalog && <button className="challenge-back text-button" onClick={() => showCatalog(false)}><ArrowLeft size={16}/> My challenges</button>}
+      {!catalog && !joined.length && <section className="panel challenge-empty">
+        <span className="metric-icon violet"><Trophy size={22}/></span>
+        <h2>No challenges yet</h2>
+        <p>Choose a challenge using the button above.</p>
+      </section>}
+      <div className="challenge-catalog">
+      {(catalog ? challenges : joined).map(c => {
         const state = stateFor(c.key, preferences);
         const Icon = c.icon;
+        const { total, target } = state.enrolled ? progressValues(c.key, state) : { total: 0, target: 1 };
         return <section className="panel challenge-option" key={c.key}>
           <div className="challenge-title">
             <span className="metric-icon violet"><Icon size={22}/></span>
             <button className="icon-button challenge-info" aria-label={'About ' + c.title} onClick={() => setInfo(c)}><Info size={19}/></button>
           </div>
           <h2>{c.title}</h2><p>{state.enrolled ? progressFor(c.key, state) : c.goal}</p>
+          {state.enrolled && <div className="challenge-progress" role="progressbar" aria-label={c.title + ' progress'}
+            aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(total, target)}>
+            <span style={{ width: Math.min(100, total / target * 100) + '%' }}/>
+          </div>}
+          {state.enrolled && ['emergency','weekly','rupee'].includes(c.key) &&
+            <small className="challenge-target">{money(total, 'INR', c.key === 'rupee' ? 0 : 2)} of {money(target, 'INR', c.key === 'rupee' ? 0 : 2)}</small>}
           <button className="secondary" onClick={() => open(c.key)}>{state.enrolled ? 'View progress' : 'View challenge'}</button>
         </section>;
       })}
-    </div>}
+      </div>
+    </>}
     {info && <Modal title={info.title} onClose={closeInfo}>
       <p>{info.description}</p>
       <button className="secondary" onClick={closeInfo}>Done</button>
@@ -106,10 +139,7 @@ function ChallengeDetail({ challenge, state, onSave, onInfo, busy, error }) {
   const [contribution, setContribution] = useState('');
   const [formError, setFormError] = useState('');
   const close = useCallback(() => setLeaving(false), []);
-  const target = key === 'rupee' ? rupeeTarget : key === 'emergency' ? state.amount : key === 'weekly' ? state.amount * 12 : key === 'noSpend' ? 7 : 4;
-  const total = key === 'rupee' ? state.marked.reduce((s, n) => s + n, 0) :
-    key === 'emergency' ? state.contributions.reduce((s, c) => s + c.amount, 0) :
-    key === 'weekly' ? state.dates.length * state.amount : state.dates.length;
+  const { total, target } = progressValues(key, state);
   const monetary = ['rupee', 'emergency', 'weekly'].includes(key);
   const complete = total >= target;
   async function start(e) {
