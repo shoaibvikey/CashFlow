@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, Plus, ReceiptTex
 import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
+import { spendingLimitForDay } from './budget-calculations';
 
 function upcomingPayments(data, today) {
   const now = new Date();
@@ -141,9 +142,10 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
   const today = localDate(), currency = data.settings.currency;
   const t = totals(data,today.slice(0,7));
   const daily = sum(t.expenses.filter(e => e.date === today));
-  const limit = Number(data.settings.daily_limit);
+  const limit = spendingLimitForDay(data,today,t.fixed);
+  const hasIncome = t.salary > 0;
   const spentToday = money(daily,currency,2);
-  const remaining = limit ? money(Math.abs(limit-daily),currency,2) : 'Set limit';
+  const remaining = hasIncome ? money(Math.abs(limit-daily),currency,2) : 'Set income';
   const longAmounts = Math.max(spentToday.length,remaining.length) > 11;
   const recent = [...data.expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5);
   const upcoming = upcomingPayments(data,today);
@@ -165,8 +167,8 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
       <section className={'panel today-strip phone-only' + (longAmounts ? ' long-amounts' : '')}>
         <div><small>Spent today</small><strong>{spentToday}</strong></div>
         <button onClick={() => onAction('settings')}>
-          <small>{limit && daily>limit ? 'Over daily limit' : 'Daily limit left'} <ChevronRight size={14}/></small>
-          <strong className={limit && daily>limit?'over-limit':''}>{remaining}</strong>
+          <small>{hasIncome && daily>limit ? 'Over daily limit' : 'Daily limit left'} <ChevronRight size={14}/></small>
+          <strong className={hasIncome && daily>limit?'over-limit':''}>{remaining}</strong>
         </button>
       </section>
       <nav className="home-links phone-only" aria-label="Quick links">

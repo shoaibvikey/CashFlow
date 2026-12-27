@@ -198,3 +198,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
   .filters { grid-template-columns: minmax(0,1fr); }
   .page-heading h1 { font-size: 25px; }
 }
+
+.borrowing-month { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+.borrowing-month input { min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); color: var(--ink); }

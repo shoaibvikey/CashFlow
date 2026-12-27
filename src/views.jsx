@@ -3,6 +3,8 @@ import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard,
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { CategoryBadge, Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
+import { Borrowings } from './borrowings';
+import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
@@ -14,7 +16,8 @@ export function loanStatus(loan, month) {
 export function totals(data, month) {
   const expenses = data.expenses.filter(e => e.date.startsWith(month));
   const activeLoans = data.loans.filter(l => loanStatus(l, month) === 'Active');
-  const fixed = sum(data.bills) + sum(activeLoans);
+  const borrowings = borrowingsForMonth(data,month);
+  const fixed = sum(data.bills) + sum(activeLoans) + sum(borrowings);
   const spent = sum(expenses);
   const salary = Number(data.settings.salary);
   const available = salary * .8 - fixed - spent;
@@ -22,7 +25,11 @@ export function totals(data, month) {
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const groups = data.categories.map(c => ({ ...c, total: sum(expenses.filter(e => e.category_id === c.id)) }))
     .filter(c => c.total > 0).sort((a, b) => b.total - a.total);
-  return { expenses, activeLoans, fixed, spent, salary, available, safe: Math.max(0, available / daysLeft), groups };
+  const today = localDate();
+  const safe = month === today.slice(0,7)
+    ? Math.max(0, spendingLimitForDay(data,today,fixed) - sum(expenses.filter(e => e.date === today)))
+    : Math.max(0, available / daysLeft);
+  return { expenses, activeLoans, borrowings, fixed, spent, salary, available, safe, groups };
 }
 function Metric({ icon: Icon, tone, label, value, detail }) {
   return <div className="metric-card"><span className={'metric-icon ' + tone}><Icon size={21}/></span>
@@ -93,7 +100,7 @@ function shiftMonth(month, delta) {
   const [year, m] = month.split('-').map(Number);
   return localDate(new Date(year,m-1+delta,1)).slice(0,7);
 }
-function ExpenseCalendar({ month, dailyTotals, currency, dailyLimit, onSelect, onShift }) {
+function ExpenseCalendar({ month, dailyTotals, currency, dailyLimits, onSelect, onShift }) {
   const touch = useRef(null);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(year, m - 1, 1).getDay();
@@ -108,7 +115,7 @@ function ExpenseCalendar({ month, dailyTotals, currency, dailyLimit, onSelect, o
     if (day < 1 || day > count) return <div className="calendar-blank" key={'blank-' + i} aria-hidden="true"/>;
     const date = month + '-' + String(day).padStart(2, '0');
     const total = dailyTotals[day - 1];
-    const over = Number(dailyLimit) > 0 && total > Number(dailyLimit);
+    const over = Number(dailyLimits[day - 1]) >= 0 && total > Number(dailyLimits[day - 1]);
     const amount = money(total, currency, 2);
     const rounded = total < 1 ? '<' + money(1, currency) : money(total, currency);
     const short = total < 1 ? '1' : total < 1000 ? Math.round(total) : compact.format(total);
@@ -245,7 +252,7 @@ export function Reports({ data, onAction }) {
             </div>
           </div>
           <ExpenseCalendar month={month} dailyTotals={dailyTotals} currency={currency}
-            dailyLimit={data.settings.daily_limit} onSelect={setSelected} onShift={changeMonth}/>
+            dailyLimits={dailyTotals.map((_,i) => Number(data.settings.salary) > 0 ? spendingLimitForDay(data,month + '-' + String(i+1).padStart(2,'0'),t.fixed) : -1)} onSelect={setSelected} onShift={changeMonth}/>
         </section>
         <section className="panel report-category-breakdown" aria-label="Monthly spending by category">
           <div className="report-category-heading"><h2>Spending breakdown</h2>
@@ -296,9 +303,11 @@ export function Budget({ data, onAction, saveSettings, busy }) {
     </section>
     <section className="panel"><div className="panel-heading"><div><h2>Action plan</h2></div><Sparkles size={22}/></div>
       <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Set aside ' + money(t.salary*.2,currency) + ' for savings each month.' : 'Set your monthly income in financial settings to calculate your budget.'}</p></div>
+      {t.salary > 0 && <div className="advice"><Target size={19}/><p>Safe to spend today · {money(t.safe,currency,2)}. Calculated after savings, commitments and spending.</p></div>}
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
     </div>
+    <Borrowings data={data} saveSettings={saveSettings} busy={busy}/>
     <Goals data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }

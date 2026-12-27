@@ -69,7 +69,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
     if ('amount' in values) values.amount = Number(values.amount);
-    if ('salary' in values) { values.salary = Number(values.salary); values.daily_limit = Number(values.daily_limit); }
+    if ('salary' in values) values.salary = Number(values.salary);
     if ('installments' in values) values.installments = Number(values.installments);
     if ('due_day' in values) values.due_day = values.due_day ? Number(values.due_day) : null;
     if ('name' in values) values.name = values.name.trim();
@@ -89,13 +89,14 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       </select></label>
       {!active.length && <p className="form-hint">Create a category before adding an expense.</p>}
     </>}
-    {(type === 'bill' || type === 'loan') && <label>Name<input name="name" maxLength={100} required defaultValue={item?.name || ''} placeholder={type === 'loan' ? 'e.g. Car loan' : 'e.g. Rent'}/></label>}
+    {(type === 'bill' || type === 'loan') && <label>Name<input name="name" maxLength={100} required list={type==='bill'?'bill-suggestions':undefined} defaultValue={item?.name || ''} placeholder={type === 'loan' ? 'e.g. Car loan' : 'e.g. Rent'}/></label>}
     {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
       <label>Date<input type="date" name="date" required defaultValue={item?.date || date || localDate()}/></label>
       <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
+    {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}
     {type === 'bill' && <label><span>Monthly due day <small className="optional">(optional)</small></span>
       <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>}
     {type === 'loan' && <>
@@ -104,7 +105,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
     </>}
     {type === 'settings' && <>
       <label>Monthly income<input name="salary" type="number" min="0" step="0.01" required defaultValue={settings.salary}/></label>
-      <label>Daily spending limit<input name="daily_limit" type="number" min="0" step="0.01" required defaultValue={settings.daily_limit}/></label>
+      <p className="form-hint">The daily spending limit is calculated from income, savings, commitments and spending.</p>
       <label>Currency<select name="currency" defaultValue={settings.currency}>{['INR','USD','EUR','GBP','AED'].map(c => <option key={c}>{c}</option>)}</select></label>
       <p className="form-hint">Changing currency changes the display unit for all amounts. It does not convert values.</p>
     </>}
