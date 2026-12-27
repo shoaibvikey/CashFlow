@@ -272,12 +272,12 @@ export function Reports({ data, onAction }) {
     </Modal>}
   </>;
 }
-export function FixedBills({ data, onAction }) {
+export function FixedBills({ data, onAction, saveSettings, busy }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   return <>
     <div className="page-heading"><div><h1>Fixed bills</h1></div>
       <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
-    <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Monthly bills" value={money(sum(data.bills),currency)} detail={data.bills.length + (data.bills.length===1 ? ' recurring bill' : ' recurring bills')}/>
+    <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(data.bills) + sum(t.borrowings),currency)} detail={data.bills.length + (data.bills.length===1 ? ' recurring bill' : ' recurring bills') + (t.borrowings.length ? ' · ' + t.borrowings.length + ' borrowings' : '')}/>
       <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + (t.activeLoans.length===1 ? ' active loan' : ' active loans')}/></div>
     <div className="bill-columns">
     <section className="panel"><div className="panel-heading"><div><h2>Recurring bills</h2></div></div>
@@ -287,6 +287,7 @@ export function FixedBills({ data, onAction }) {
       {data.loans.length ? data.loans.map(l => <div className="item-row" key={l.id}><span className="metric-icon blue"><Landmark size={18}/></span><div className="item-copy"><strong>{l.name}</strong><small>{loanStatus(l,month)} · {l.installments} installments · {displayDate(l.start_date)}</small></div><b>{money(l.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+l.name} onClick={() => onAction('loan',l)}>Edit</button></div>) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
     </section>
     </div>
+    <Borrowings data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }
 export function Budget({ data, onAction, saveSettings, busy }) {
@@ -307,7 +308,6 @@ export function Budget({ data, onAction, saveSettings, busy }) {
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
     </div>
-    <Borrowings data={data} saveSettings={saveSettings} busy={busy}/>
     <Goals data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }

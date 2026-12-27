@@ -1,7 +1,12 @@
-export function borrowingsForMonth(data, month) {
+export function validBorrowings(data) {
   const rows = data.settings?.preferences?.borrowings;
   return (Array.isArray(rows) ? rows : []).filter(b =>
-    b && typeof b.month === 'string' && b.month === month && Number.isFinite(Number(b.amount)) && Number(b.amount) > 0);
+    b && typeof b.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(b.month) &&
+    Number.isFinite(Number(b.amount)) && Number(b.amount) > 0);
+}
+
+export function borrowingsForMonth(data, month) {
+  return validBorrowings(data).filter(b => b.month === month);
 }
 
 export function spendingLimitForDay(data, date, fixedForMonth) {
