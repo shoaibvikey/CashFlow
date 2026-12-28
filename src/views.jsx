@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
+import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { CategoryBadge, Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
@@ -278,14 +278,15 @@ export function FixedBills({ data, onAction, saveSettings, busy }) {
   const progress = loan && loanProgress(loan,month);
   return <>
     <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
-    <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(t.dueBills) + sum(t.borrowings),currency)} detail={t.dueBills.length + ' recurring bills' + (t.borrowings.length ? ' · ' + t.borrowings.length + ' borrowings' : '')}/>
-      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/></div>
+    <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(t.dueBills),currency)} detail={t.dueBills.length + ' recurring bills'}/>
+      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
+      <Metric icon={HandCoins} tone="teal" label="Borrowed money this month" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
     <div className="segmented bills-tabs" role="group" aria-label="Fixed bills view">
       <button className={tab==='bills'?'selected':''} aria-pressed={tab==='bills'} onClick={() => setTab('bills')}>Recurring bills</button>
       <button className={tab==='loans'?'selected':''} aria-pressed={tab==='loans'} onClick={() => setTab('loans')}>Loans</button>
+      <button className={tab==='borrowings'?'selected':''} aria-pressed={tab==='borrowings'} onClick={() => setTab('borrowings')}>Borrowed money</button>
     </div>
-    {tab === 'bills' ? <>
-    <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
+    {tab === 'bills' ? <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
       <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
       {data.bills.length ? data.bills.map(b => {
         const schedule = billSchedule(b,data.settings);
@@ -294,8 +295,7 @@ export function FixedBills({ data, onAction, saveSettings, busy }) {
           <b>{money(b.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+b.name} onClick={() => onAction('bill',b)}>Edit</button></div>;
       }) : <Empty title="No recurring bills">Add rent, subscriptions or other recurring bills.</Empty>}
     </section>
-    <Borrowings data={data} saveSettings={saveSettings} busy={busy}/>
-    </> : <section className="panel"><div className="panel-heading"><h2>Loans</h2>
+    : tab === 'borrowings' ? <Borrowings data={data} saveSettings={saveSettings} busy={busy}/> : <section className="panel"><div className="panel-heading"><h2>Loans</h2>
       <button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
       {data.loans.length ? data.loans.map(l => {
         const p = loanProgress(l,month);

@@ -212,8 +212,7 @@ function App() {
         onConfirm={remove} onCancel={() => setModal({...modal,confirm:false})}/> : <>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :
-        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} onSave={save} onCancel={close} busy={busy}/>}
-      {modal.item && <button className="delete-link" disabled={busy} onClick={() => setModal({...modal,confirm:true})}>Delete {modal.type}</button>}
+        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
       </>}
     </Modal>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}

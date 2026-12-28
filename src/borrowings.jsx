@@ -30,7 +30,7 @@ export function Borrowings({ data, saveSettings, busy }) {
         !monthPattern.test(borrowedMonth) || !monthPattern.test(month) || month < borrowedMonth) {
       setError('Enter a lender, a positive amount and a repayment month on or after the borrowing month.'); return;
     }
-    const row = {id:editing.id || id(), name, amount, borrowedMonth, month, paid:form.get('paid') === 'on'};
+    const row = {id:editing.id || id(), name, amount, borrowedMonth, month, paid:form.get('paid') === 'paid'};
     persist(editing.id ? all.map(b => b.id === editing.id ? row : b) : [...all,row]);
   }
   return <section className="panel spaced">
@@ -56,7 +56,9 @@ export function Borrowings({ data, saveSettings, busy }) {
         <label>Amount borrowed<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={editing.amount || ''} placeholder="0.00"/></label>
         <label>Borrowing month<input name="borrowedMonth" type="month" required defaultValue={editing.borrowedMonth || editing.month || currentMonth}/></label>
         <label>Repayment month<input name="month" type="month" required defaultValue={editing.month || currentMonth}/></label>
-        <label className="toggle-row borrowing-paid"><span>Repaid</span><input name="paid" type="checkbox" defaultChecked={!!editing.paid}/></label>
+        <label>Repayment status<select name="paid" defaultValue={editing.paid ? 'paid' : 'not-paid'}>
+          <option value="not-paid">Not paid</option><option value="paid">Paid</option>
+        </select></label>
         {error && <p role="alert" className="form-error">{error}</p>}
         <div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button>
           <button className="primary" disabled={busy}>Save borrowing</button></div>

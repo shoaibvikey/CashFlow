@@ -76,7 +76,7 @@ export function ConfirmAction({ message, onConfirm, onCancel, busy, confirmLabel
       <button type="button" className="danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
   </div>;
 }
-export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, busy }) {
+export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, onDelete, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
   const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
@@ -142,7 +142,9 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <p className="form-hint">Changing currency changes the display unit for all amounts. It does not convert values.</p>
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="modal-actions"><button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+    <div className={'modal-actions' + (onDelete ? ' edit-actions' : '')}>
+      {onDelete && <button type="button" className="danger-outline" disabled={busy} onClick={onDelete}>Delete {type}</button>}
+      <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       <button className="primary" disabled={busy || (type === 'expense' && !active.length)}>{busy ? 'Saving…' : item ? 'Save changes' : type === 'settings' ? 'Save settings' : 'Add ' + type}</button></div>
   </form>;
 }
