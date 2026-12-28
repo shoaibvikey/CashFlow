@@ -1,11 +1,11 @@
 export const paymentMethods = [
-  ['cash','Cash'], ['upi','UPI'], ['credit','Credit card'], ['later','Pay later']
+  ['cash','Cash'], ['upi','UPI'], ['credit','Credit card'], ['later','Pay later'], ['line','Credit line']
 ];
 export const paymentLabel = method => paymentMethods.find(([key]) => key === method)?.[1] || '';
-export const isCreditMethod = method => method === 'credit' || method === 'later';
+export const isCreditMethod = method => ['credit','later','line'].includes(method);
 
 // Keep payment metadata with the expense using the existing private note column.
-const prefix = /^\[CFPAY:(cash|upi|credit|later)(?::([a-zA-Z0-9-]{1,64}))?\] ?/;
+const prefix = /^\[CFPAY:(cash|upi|credit|later|line)(?::([a-zA-Z0-9-]{1,64}))?\] ?/;
 export function decodeExpense(row) {
   const note = row.note || '';
   const match = note.match(prefix);

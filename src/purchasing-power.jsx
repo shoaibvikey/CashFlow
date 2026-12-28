@@ -23,7 +23,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     const limit = Number(f.get('limit')), openingBalance = Number(f.get('openingBalance')), type = String(f.get('type'));
     if (!name || !Number.isFinite(limit) || limit <= 0 || limit > 999999999999 ||
         !Number.isFinite(openingBalance) || openingBalance < 0 || openingBalance > 999999999999 ||
-        !['credit','later'].includes(type)) {setError('Enter a valid name, limit and opening balance.');return;}
+        !['credit','later','line'].includes(type)) {setError('Enter a valid name, limit and opening balance.');return;}
     const account = {id:selected?.id || id(),name,type,limit,openingBalance};
     persist({creditAccounts:selected ? accounts.map(a => a.id === selected.id ? account : a).map(cleanAccount) : [...accounts.map(cleanAccount),account]},
       {type:'detail',accountId:account.id});
@@ -51,9 +51,9 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     <section className="panel spaced"><div className="panel-heading"><h2>Credit accounts</h2></div>
       {accounts.length ? accounts.map(a => <button className="credit-account-row" key={a.id} onClick={() => open('detail',a.id)}>
         <span className="metric-icon blue">{a.type === 'credit' ? <CreditCard size={20}/> : <HandCoins size={20}/>}</span>
-        <span className="item-copy"><strong>{a.name}</strong><small>{a.type === 'credit' ? 'Credit card' : 'Pay later'} · {cash(a.available)} available</small>
+        <span className="item-copy"><strong>{a.name}</strong><small>{a.type === 'credit' ? 'Credit card' : a.type === 'line' ? 'Credit line' : 'Pay later'} · {cash(a.available)} available</small>
           <span className="credit-track"><span style={{width:Math.min(100,a.balance/a.limit*100)+'%'}}/></span></span>
-        <WalletCards size={18}/></button>) : <Empty title="No credit accounts">Add a credit card or pay-later account to track your available credit.</Empty>}
+        <WalletCards size={18}/></button>) : <Empty title="No credit accounts">Add a credit card, credit line or pay-later account to track your available credit.</Empty>}
     </section>
     {modal && <Modal title={modal.type === 'account' ? (selected?'Edit account':'Add credit account') :
       modal.type === 'repayment' ? 'Record repayment' : modal.type === 'delete' ? 'Delete account' :
@@ -61,7 +61,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
       {modal.type === 'account' && <form className="entry-form" onSubmit={saveAccount}>
         <label>Account name<input name="name" maxLength={60} required defaultValue={selected?.name || ''} placeholder="e.g. Travel card"/></label>
         <label>Account type<select name="type" defaultValue={selected?.type || 'credit'} disabled={!!linked}>
-          <option value="credit">Credit card</option><option value="later">Pay later</option></select></label>
+          <option value="credit">Credit card</option><option value="line">Credit line</option><option value="later">Pay later</option></select></label>
         {linked && <input type="hidden" name="type" value={selected.type}/>}
         <label>Credit limit<input type="number" name="limit" min="0.01" max="999999999999" step="0.01" required defaultValue={selected?.limit || ''}/></label>
         <label>Opening balance<input type="number" name="openingBalance" min="0" max="999999999999" step="0.01" required defaultValue={selected?.openingBalance || 0}/></label>
