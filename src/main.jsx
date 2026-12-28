@@ -123,6 +123,7 @@ function App() {
       dataRevision.current++; setData(next);
       if (!values?.preferences) setToast('Changes saved');
     }
+    catch (error) { if (table === 'categories' && method === 'delete') setReload(n => n+1); throw error; }
     finally { setBusy(false); }
   }
   async function save(values) {
@@ -190,7 +191,7 @@ function App() {
         </button>)}</nav>
     </Modal>}
     {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
-      <CategoryManager categories={data.categories} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
+      <CategoryManager categories={data.categories} expenses={data.expenses} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :

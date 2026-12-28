@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Archive, Plus } from 'lucide-react';
+import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus } from 'lucide-react';
 import { displayDate, localDate, palette } from './data';
 
 export function Brand() {
@@ -19,7 +19,7 @@ export function CategoryBadge({ category }) {
   const color = category?.color || '#7561df';
   return <span className="category-badge" style={{ '--category-color': color }}>
     <span className="category-icon"><CategoryIcon name={category?.name}/></span>
-    <span>{category?.name || 'Uncategorized'}{category?.archived ? ' (archived)' : ''}</span>
+    <span>{category?.name || 'Uncategorized'}</span>
   </span>;
 }
 export function money(value, currency = 'INR', decimals = 0) {
@@ -114,7 +114,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <button className="primary" disabled={busy || (type === 'expense' && !active.length)}>{busy ? 'Saving…' : item ? 'Save changes' : type === 'settings' ? 'Save settings' : 'Add ' + type}</button></div>
   </form>;
 }
-export function CategoryManager({ categories, onChange, busy }) {
+export function CategoryManager({ categories, expenses, onChange, busy }) {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState(palette[0]);
@@ -123,13 +123,21 @@ export function CategoryManager({ categories, onChange, busy }) {
     e.preventDefault();
     if (!name.trim()) return;
     try {
-      await onChange(editing ? 'update' : 'insert', { name: name.trim(), color }, editing?.id);
+      await onChange(editing ? 'update' : 'insert', { name: name.trim(), color, ...(editing?.archived ? {archived:false} : {}) }, editing?.id);
       setEditing(null); setName(''); setColor(palette[0]); setError('');
     } catch (err) { setError(err.message || 'Could not save category.'); }
   }
-  async function archive(c) {
-    try { await onChange('update', { archived: !c.archived }, c.id); setError(''); }
-    catch (err) { setError(err.message || 'Could not update category.'); }
+  const [deleting, setDeleting] = useState(null);
+  const [replacement, setReplacement] = useState('');
+  const affected = deleting ? expenses.filter(e => e.category_id === deleting.id).length : 0;
+  async function removeCategory(e) {
+    e.preventDefault();
+    if (affected && !replacement) return;
+    try {
+      await onChange('delete', { replacement }, deleting.id);
+      if (editing?.id === deleting.id) { setEditing(null); setName(''); setColor(palette[0]); }
+      setDeleting(null); setReplacement(''); setError('');
+    } catch (err) { setError(err.message || 'Could not delete category.'); }
   }
   return <div className="category-manager">
     <form className="entry-form" onSubmit={submit}>
@@ -142,11 +150,24 @@ export function CategoryManager({ categories, onChange, busy }) {
     <div className="managed-list">{categories.map(c => <div className="managed-row" key={c.id}>
       <CategoryBadge category={c}/>
       <div className="inline-actions">
-        {!c.archived && <button className="icon-button" aria-label={'Edit ' + c.name} onClick={() => { setEditing(c); setName(c.name); setColor(c.color); }}><Pencil size={16}/></button>}
-        <button className="text-button" disabled={busy} onClick={() => archive(c)}>{c.archived ? 'Restore' : 'Archive'}</button>
+        <button className="icon-button" aria-label={'Edit ' + c.name} onClick={() => { setEditing(c); setName(c.name); setColor(c.color); setDeleting(null); }}><Pencil size={16}/></button>
+        <button className="icon-button" disabled={busy} aria-label={'Delete ' + c.name} onClick={() => {setDeleting(c);setReplacement('');setError('');}}><Trash2 size={16}/></button>
       </div>
     </div>)}</div>
-    <p className="form-hint"><Archive size={14}/> Archived categories remain on past expenses.</p>
+    {deleting && <form className="confirm-box entry-form" onSubmit={removeCategory}>
+      <p>Delete {deleting.name}? This cannot be undone.</p>
+      {affected > 0 && <label>{affected} {affected === 1 ? 'expense uses' : 'expenses use'} this category. Move them to
+        <select required value={replacement} onChange={e => setReplacement(e.target.value)}>
+          <option value="">Select another category</option>
+          {categories.filter(c => c.id !== deleting.id && !c.archived).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>}
+      {affected > 0 && !categories.some(c => c.id !== deleting.id && !c.archived) && <p className="form-hint">Add another category first to keep these expenses.</p>}
+      <div className="inline-actions">
+        <button type="button" className="secondary" onClick={() => {setDeleting(null);setError('');}}>Cancel</button>
+        <button className="danger" disabled={busy || (affected > 0 && !replacement)}>Confirm delete</button>
+      </div>
+    </form>}
   </div>;
 }
 export function Empty({ title, children }) {
@@ -158,7 +179,7 @@ export function ExpenseList({ expenses, categories, currency, onEdit }) {
   return <div className="transactions">
     {expenses.map(e => {
       const category = byId.get(e.category_id);
-      const label = (category?.name || 'Uncategorized') + (category?.archived ? ' (archived)' : '');
+      const label = (category?.name || 'Uncategorized');
       const date = displayDate(e.date, { day:'numeric', month:'short', ...(e.date.slice(0,4) !== localDate().slice(0,4) && { year:'numeric' }) });
       const amount = money(e.amount,currency,2);
       return <button className="transaction" key={e.id} onClick={() => onEdit(e)}

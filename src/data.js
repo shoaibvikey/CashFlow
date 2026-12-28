@@ -99,9 +99,26 @@ export async function changeData(userId, table, action, values, recordId) {
     if (table === 'settings') data.settings = { ...data.settings, ...values };
     else if (action === 'insert') data[table].unshift({ ...values, id: id() });
     else if (action === 'update') data[table] = data[table].map(row => row.id === recordId ? { ...row, ...values } : row);
-    else if (action === 'delete') data[table] = data[table].filter(row => row.id !== recordId);
+    else if (action === 'delete') {
+      if (table === 'categories') {
+        const affected = data.expenses.some(e => e.category_id === recordId);
+        if (affected && !data.categories.some(c => c.id === values?.replacement && c.id !== recordId && !c.archived))
+          throw new Error('Select a replacement category to keep existing expenses.');
+        if (affected) data.expenses = data.expenses.map(e => e.category_id === recordId ? {...e, category_id:values.replacement} : e);
+      }
+      data[table] = data[table].filter(row => row.id !== recordId);
+    }
     localStorage.setItem(DEMO_KEY, JSON.stringify(data));
     return data;
+  }
+  if (table === 'categories' && action === 'delete') {
+    // Preserve expenses. The foreign key prevents deletion if a concurrent expense still references the category.
+    if (values?.replacement) {
+      if (values.replacement === recordId) throw new Error('Select a different category.');
+      const {error: moveError} = await supabase.from('expenses').update({category_id:values.replacement})
+        .eq('user_id',userId).eq('category_id',recordId);
+      if (moveError) throw moveError;
+    }
   }
   let query;
   if (table === 'settings') query = supabase.from(table).upsert({ ...values, user_id: userId }, { onConflict: 'user_id' });
