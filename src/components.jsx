@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CalendarDays, CircleCheck, AlertCircle } from 'lucide-react';
 import { dateOffset, displayDate, localDate, palette } from './data';
 import { billSchedule, frequencies } from './schedules';
+import { isCreditMethod, paymentLabel, paymentMethods } from './payments';
 
 export function Brand() {
   return <div className="brand"><span className="brand-mark">
@@ -96,10 +97,30 @@ function ExpenseDateField({ initialDate }) {
     </div>
   </fieldset>;
 }
+export function PaymentFields({ preferences = {}, value, onChange }) {
+  const accounts = (preferences.creditAccounts || []).filter(a => a.type === value.method);
+  return <div className="payment-fields">
+    <label>Paid with<select name="payment_method" value={value.method} required
+      onChange={e => onChange({method:e.target.value,accountId:''})}>
+      <option value="" disabled>Select payment method</option>
+      {paymentMethods.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+    </select></label>
+    {isCreditMethod(value.method) && <label>Credit account <small className="optional">(optional)</small>
+      <select name="payment_account_id" value={value.accountId || ''} onChange={e => onChange({...value,accountId:e.target.value})}>
+        <option value="">Unassigned</option>
+        {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+      </select>
+      {!accounts.length ? <small className="form-hint">Add an account in Purchasing power to track its balance.</small> :
+        !value.accountId && <small className="form-hint">Unassigned spending won’t reduce available credit.</small>}
+    </label>}
+    {!isCreditMethod(value.method) && <input type="hidden" name="payment_account_id" value=""/>}
+  </div>;
+}
 export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, onDelete, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
   const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
+  const [payment,setPayment] = useState({method:item ? item.payment_method || '' : 'cash',accountId:item?.payment_account_id || ''});
   const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
   const suggested = [...active].sort((a,b) => {
     const rank = c => {
@@ -140,7 +161,8 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
       <ExpenseDateField initialDate={item?.date || date || localDate()}/>
-      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
+      <PaymentFields preferences={preferences} value={payment} onChange={setPayment}/>
+      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={160} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
     {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}
     {type === 'bill' && <>
@@ -251,7 +273,7 @@ export function ExpenseList({ expenses, categories, currency, onEdit }) {
         </span>
         <span className="transaction-name">
           <strong>{e.note || label}</strong>
-          <small>{e.note && e.note !== label && <span>{label}</span>}<time dateTime={e.date}>{date}</time></small>
+          <small>{e.note && e.note !== label && <span>{label}</span>}<time dateTime={e.date}>{date}</time>{e.payment_method && <span>{paymentLabel(e.payment_method)}</span>}</small>
         </span>
         <b>{amount}</b><ChevronRight size={16}/>
       </button>;

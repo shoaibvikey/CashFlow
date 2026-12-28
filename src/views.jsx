@@ -1,10 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
-import { CategoryBadge, Empty, ExpenseList, Modal, money } from './components';
+import { CategoryBadge, Empty, ExpenseList, Modal, PaymentFields, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
+import { paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
@@ -37,12 +38,13 @@ function Metric({ icon: Icon, tone, label, value, detail }) {
 function QuickEntry({ data, onQuickAdd, onAction, busy }) {
   const [date,setDate] = useState(localDate()), [amounts,setAmounts] = useState({}), [error,setError] = useState('');
   const categories = data.categories.filter(c => !c.archived);
+  const [payment,setPayment] = useState({method:'cash',accountId:''});
   async function save(e, category) {
     e.preventDefault();
     const amount = Number(amounts[category.id]);
     if (!Number.isFinite(amount) || amount <= 0) { setError('Enter a positive amount.'); return; }
     try {
-      await onQuickAdd({category_id:category.id,amount,date,note:''});
+      await onQuickAdd({category_id:category.id,amount,date,note:'',payment_method:payment.method,payment_account_id:payment.accountId});
       setAmounts(prev => ({...prev,[category.id]:''})); setError('');
     } catch (err) { setError(err.message || 'Could not save expense.'); }
   }
@@ -50,6 +52,7 @@ function QuickEntry({ data, onQuickAdd, onAction, busy }) {
     <div className="panel-heading"><div><h2>Daily entry</h2></div>
       <div className="segmented"><button aria-pressed={date===localDate()} className={date===localDate()?'selected':''} onClick={() => setDate(localDate())}>Today</button>
         <button aria-pressed={date===dateOffset(-1)} className={date===dateOffset(-1)?'selected':''} onClick={() => setDate(dateOffset(-1))}>Yesterday</button></div></div>
+    <div className="entry-form quick-payment"><PaymentFields preferences={data.settings.preferences} value={payment} onChange={setPayment}/></div>
     {categories.map(c => <form className="quick-row" key={c.id} onSubmit={e => save(e,c)}>
       <CategoryBadge category={c}/><input aria-label={'Amount for ' + c.name} type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} placeholder="0.00"
         value={amounts[c.id] || ''} onChange={e => setAmounts(prev => ({...prev,[c.id]:e.target.value}))}/>
@@ -171,7 +174,7 @@ function DayBreakdown({ date, expenses, categories, currency, onClose, onAction 
       <div id="daily-transactions" className="day-transactions" hidden={!showTransactions}>{showTransactions && [...expenses].sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).map(e => {
         const category = categories.find(c => c.id === e.category_id);
         return <button className="day-transaction" key={e.id} onClick={() => openExpense(e)}>
-          <span><strong>{e.note || category?.name || 'Expense'}</strong>{e.note && e.note !== category?.name && <small>{category?.name || 'Uncategorized'}</small>}</span>
+          <span><strong>{e.note || category?.name || 'Expense'}</strong>{(e.note && e.note !== category?.name || e.payment_method) && <small>{[e.note && e.note !== category?.name ? category?.name || 'Uncategorized' : '',paymentLabel(e.payment_method)].filter(Boolean).join(' · ')}</small>}</span>
           <b>{money(e.amount,currency,2)}</b><ChevronRight size={16}/>
         </button>;
       })}</div>

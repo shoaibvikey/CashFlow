@@ -1,3 +1,4 @@
+import { decodeExpense, encodeExpense } from './payments';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -81,8 +82,11 @@ async function readTable(table, userId) {
     if (data.length < 1000) return rows;
   }
 }
+function normalizeData(data) {
+  return {...data,expenses:data.expenses.map(decodeExpense)};
+}
 export async function loadData(userId) {
-  if (!userId) return readDemo();
+  if (!userId) return normalizeData(readDemo());
   const [categories, expenses, bills, loans, settings] = await Promise.all([
     ...['categories', 'expenses', 'bills', 'loans'].map(table => readTable(table, userId)),
     supabase.from('settings').select('*').eq('user_id', userId).maybeSingle().then(({ data, error }) => {
@@ -90,9 +94,10 @@ export async function loadData(userId) {
       return data || emptyData().settings;
     }),
   ]);
-  return { categories, expenses, bills, loans, settings };
+  return normalizeData({ categories, expenses, bills, loans, settings });
 }
 export async function changeData(userId, table, action, values, recordId) {
+  if (table === 'expenses' && action !== 'delete') values = encodeExpense(values);
   if (!['categories', 'expenses', 'bills', 'loans', 'settings'].includes(table)) throw new Error('Unknown data type');
   if (!userId) {
     const data = readDemo();
@@ -109,7 +114,7 @@ export async function changeData(userId, table, action, values, recordId) {
       data[table] = data[table].filter(row => row.id !== recordId);
     }
     localStorage.setItem(DEMO_KEY, JSON.stringify(data));
-    return data;
+    return normalizeData(data);
   }
   if (table === 'categories' && action === 'delete') {
     // Preserve expenses. The foreign key prevents deletion if a concurrent expense still references the category.

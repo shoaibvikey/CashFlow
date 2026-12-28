@@ -262,3 +262,19 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
   .expense-date-options { gap: 5px; }
   .expense-date-options > button, .expense-date-picker { font-size: 12px; }
 }
+
+.payment-fields { display: grid; gap: 12px; }
+.payment-fields label { display: grid; gap: 6px; }
+.quick-payment { margin-bottom: 16px; }
+.credit-summary { display: grid; gap: 8px; }
+.credit-summary > small, .credit-summary > div, .credit-details p { color: var(--muted); }
+.credit-summary > strong { font-size: clamp(28px,4vw,42px); letter-spacing: -.04em; }
+.credit-summary > div { display: flex; flex-wrap: wrap; gap: 16px; }
+.credit-summary > div span { display: grid; gap: 3px; }
+.credit-account-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 15px 0; border-top: 1px solid var(--line); }
+.credit-account-row .item-copy { flex: 1; }
+.credit-track { display: block; height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; margin-top: 7px; }
+.credit-track span { display: block; height: 100%; background: var(--purple); border-radius: inherit; }
+.credit-details { display: grid; gap: 10px; margin: 16px 0; }
+.credit-details p { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.credit-details b { color: var(--ink); }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, WalletCards, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, ConfirmAction, EntryForm, Modal, StatusPopup } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
@@ -8,6 +8,7 @@ import { Budget, Expenses, FixedBills, Reports } from './views';
 import { Overview } from './overview';
 import { Profile } from './personal';
 import { Challenges } from './challenges';
+import { PurchasingPower } from './purchasing-power';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
@@ -20,7 +21,7 @@ import './motion.css';
 
 const pages = [
   ['Overview',LayoutDashboard], ['Expenses',ReceiptText], ['Reports',BarChart3],
-  ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy],
+  ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy], ['Purchasing power',WalletCards],
 ];
 const morePages = [...pages.slice(3), ['Profile',UserRound]];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
@@ -166,7 +167,7 @@ function App() {
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   const props = {data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
-  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Challenges:Challenges, Profile:Profile};
+  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     <aside className="sidebar">
