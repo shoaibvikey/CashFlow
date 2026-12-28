@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, ChevronDown, ChevronRight, CircleCheck, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
-import { Brand, CategoryManager, EntryForm, Modal } from './components';
+import { Brand, CategoryManager, ConfirmAction, EntryForm, Modal, StatusPopup } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Reports } from './views';
 import { Overview } from './overview';
@@ -44,7 +44,8 @@ function App() {
   const [authCheck,setAuthCheck] = useState(0);
   const verifiedKey = useRef(null), loadedOwner = useRef(null), dataRevision = useRef(0);
   const [modal,setModal] = useState(null), [busy,setBusy] = useState(false);
-  const [account,setAccount] = useState(false), [toast,setToast] = useState('');
+  const [account,setAccount] = useState(false), [notice,setNotice] = useState(null);
+  const notify = useCallback((message,kind='success') => setNotice(message ? {message,kind} : null), []);
   const user = session?.user;
   const userId = demo ? null : user?.id;
   const sessionKey = assuranceKey(session);
@@ -97,7 +98,7 @@ function App() {
       loadedOwner.current = owner; setData(d); setLoadError(''); setLoaded(true);
     }).catch(e => {
       if (!active || revision !== dataRevision.current) return;
-      if (hasWorkspace) setToast('Could not refresh. Your current view is still available.');
+      if (hasWorkspace) notify('Could not refresh. Your current view is still available.','error');
       else { setLoadError(e.message || 'Could not load your workspace.'); setLoaded(true); }
     });
     return () => { active = false; };
@@ -109,22 +110,22 @@ function App() {
     return () => document.removeEventListener('visibilitychange',refresh);
   },[userId,gate]);
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(''),3500);
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null),notice.kind === 'error' ? 6500 : 3000);
     return () => clearTimeout(t);
-  },[toast]);
+  },[notice]);
   const close = useCallback(() => { if (!busy) setModal(null); },[busy]);
-  function navigate(next) { setToast(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
-  function action(type,item = null,date = null) { setToast(''); setModal({type,item,date}); setAccount(false); }
-  async function mutate(table,method,values,id) {
+  function navigate(next) { notify(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
+  function action(type,item = null,date = null) { notify(''); setModal({type,item,date}); setAccount(false); }
+  async function mutate(table,method,values,id, silent = false) {
     setBusy(true); dataRevision.current++;
     try {
       const next = await changeData(userId,table,method,values,id);
       dataRevision.current++; setData(next);
-      if (!values?.preferences) setToast('Changes saved');
+      if (!silent) notify(method === 'delete' ? 'Deleted successfully' : 'Changes saved');
       return next;
     }
-    catch (error) { if (table === 'categories' && method === 'delete') setReload(n => n+1); throw error; }
+    catch (error) { notify(error.message || 'Could not complete the action.','error'); if (table === 'categories' && method === 'delete') setReload(n => n+1); throw error; }
     finally { setBusy(false); }
   }
   async function save(values) {
@@ -132,7 +133,7 @@ function App() {
     if (type === 'bill') {
       const {frequency,startMonth,...billValues} = values;
       const previousIds = new Set(data.bills.map(b => b.id));
-      const next = await mutate('bills',item?'update':'insert',billValues,item?.id);
+      const next = await mutate('bills',item?'update':'insert',billValues,item?.id,true);
       const savedBill = item || next.bills.find(b => !previousIds.has(b.id));
       if (!savedBill) throw new Error('Bill saved, but its schedule could not be identified. Refresh before editing it.');
       // Keep the saved record open if saving the schedule fails, so retrying cannot create a duplicate.
@@ -148,16 +149,16 @@ function App() {
   async function remove() {
     const {type,item} = modal;
     try { await mutate(tableFor[type],'delete',{},item.id); setModal(null); }
-    catch (e) { setToast(e.message || 'Could not delete.'); }
+    catch (e) { notify(e.message || 'Could not delete.','error'); }
   }
   async function signOut() {
     if (demo) { setDemo(false); setModal(null); setAccount(false); navigate('Overview'); return; }
     const {error} = await supabase.auth.signOut();
-    if (error) setToast(error.message);
+    if (error) notify(error.message,'error');
     else { setPage('Overview'); setData(emptyData()); }
   }
   if (!authReady) return <SkeletonShell page={page}/>;
-  if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); setToast('Password updated'); }}/>;
+  if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); notify('Password updated'); }}/>;
   if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); setPage('Overview'); }}/>;
   if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setAuthCheck(n => n+1)} onSignOut={signOut}/>;
   if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setAuthCheck(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
@@ -207,15 +208,16 @@ function App() {
     {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
       <CategoryManager categories={data.categories} expenses={data.expenses} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>
+      {modal.confirm ? <ConfirmAction message={'Delete this ' + modal.type + '?'} busy={busy}
+        onConfirm={remove} onCancel={() => setModal({...modal,confirm:false})}/> : <>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :
         <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} onSave={save} onCancel={close} busy={busy}/>}
       {modal.item && <button className="delete-link" disabled={busy} onClick={() => setModal({...modal,confirm:true})}>Delete {modal.type}</button>}
-      {modal.confirm && <div className="confirm-box"><p>Delete this {modal.type}? This cannot be undone.</p><div className="inline-actions">
-        <button className="secondary" onClick={() => setModal({...modal,confirm:false})}>Cancel</button><button className="danger" disabled={busy} onClick={remove}>Confirm delete</button></div></div>}
+      </>}
     </Modal>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}
-    {toast && <div className="toast" role="status">{toast==='Changes saved' && <CircleCheck size={19}/>}{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
+    <StatusPopup notice={notice} onClose={() => setNotice(null)}/>
   </div>;
 }
 function AccountMenu({demo,action,signOut,navigate}) {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LayoutDashboard, ShieldCheck, TrendingUp } from 'lucide-react';
-import { Brand, Modal } from './components';
+import { Brand, Modal, StatusPopup } from './components';
 import { supabase } from './data';
 import { InstallButton } from './install';
 
@@ -88,8 +88,8 @@ export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
           </div>
           {creatingPassword && <small id="account-password-hint" className="form-hint">Use at least 12 characters.</small>}
         </div>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        {notice && <p className="form-notice" role="status">{notice}</p>}
+        {error && <StatusPopup notice={{message:error,kind:"error"}} onClose={() => setError('')}/>}
+        {notice && <StatusPopup notice={{message:notice,kind:"success"}} onClose={() => setNotice('')}/>}
         <button className="primary auth-submit" disabled={busy}>{busy?'Please wait…':recovery?'Update password':mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Sign in'} <ArrowRight size={17}/></button>
       </form>
       {!recovery && mode !== 'reset' && (import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true' || import.meta.env.VITE_GITHUB_AUTH_ENABLED === 'true') &&
@@ -122,7 +122,7 @@ export function MfaChallenge({ onVerified, onSignOut }) {
   }
   return <main className="center-page"><section className="panel auth-form auth-verify"><ShieldCheck/><h1>Verify your sign-in</h1><p>Enter the code from your authenticator app.</p>
     <form className="entry-form" onSubmit={verify}><label>Authentication code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e => setCode(e.target.value.replace(/\D/g,''))}/></label>
-      {error && <p className="form-error" role="alert">{error}</p>}<button className="primary" disabled={!factor || busy}>Verify</button></form>
+      {error && <StatusPopup notice={{message:error,kind:"error"}} onClose={() => setError('')}/>}<button className="primary" disabled={!factor || busy}>Verify</button></form>
     <button className="text-button" onClick={onSignOut}>Sign out</button></section></main>;
 }
 export function MfaSettings({ onClose }) {
@@ -168,6 +168,6 @@ export function MfaSettings({ onClose }) {
         <button className="text-button" onClick={() => setRemove(remove===f.id?'':f.id)}>Remove</button>
         {remove===f.id && <button className="danger" disabled={busy} onClick={() => unenroll(f.id)}>Confirm removal</button>}</div>)}
       <button className="primary spaced" disabled={busy} onClick={start}>Add authenticator</button></>}
-    {error && <p className="form-error" role="alert">{error}</p>}
+    {error && <StatusPopup notice={{message:error,kind:"error"}} onClose={() => setError('')}/>}
   </Modal>;
 }

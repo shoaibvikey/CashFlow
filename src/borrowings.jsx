@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { HandCoins, Plus } from 'lucide-react';
-import { Empty, Modal, money } from './components';
+import { ConfirmAction, Empty, Modal, money } from './components';
 import { id, localDate, monthLabel } from './data';
 import { validBorrowings } from './budget-calculations';
 
@@ -49,6 +49,8 @@ export function Borrowings({ data, saveSettings, busy }) {
       </div>)}
     </div>) : <Empty title="No borrowings">Add borrowed money and its repayment month.</Empty>}
     {editing && <Modal title={editing.id?'Edit borrowing':'Add borrowing'} onClose={close}>
+      {confirm ? <ConfirmAction message="Remove this borrowing?" busy={busy} confirmLabel="Confirm removal"
+        onConfirm={() => persist(all.filter(b => b.id !== editing.id))} onCancel={() => setConfirm(false)}/> : <>
       <form className="entry-form" onSubmit={submit}>
         <label>Borrowed from<input name="name" required maxLength={100} defaultValue={editing.name || ''} placeholder="Lender name"/></label>
         <label>Amount borrowed<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={editing.amount || ''} placeholder="0.00"/></label>
@@ -59,10 +61,8 @@ export function Borrowings({ data, saveSettings, busy }) {
         <div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button>
           <button className="primary" disabled={busy}>Save borrowing</button></div>
       </form>
-      {editing.id && (confirm ? <div className="confirm-box"><p>Remove this borrowing?</p>
-        <button className="danger" disabled={busy} onClick={() => persist(all.filter(b => b.id !== editing.id))}>Confirm removal</button>
-        <button className="secondary" onClick={() => setConfirm(false)}>Cancel</button></div> :
-        <button className="delete-link" onClick={() => setConfirm(true)}>Remove borrowing</button>)}
+      {editing.id && <button className="delete-link" onClick={() => setConfirm(true)}>Remove borrowing</button>}
+      </>}
     </Modal>}
   </section>;
 }

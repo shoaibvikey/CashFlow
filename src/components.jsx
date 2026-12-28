@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus } from 'lucide-react';
+import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CircleCheck, AlertCircle } from 'lucide-react';
 import { displayDate, localDate, palette } from './data';
 import { billSchedule, frequencies } from './schedules';
 
@@ -52,6 +52,29 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
       {children}
     </section>
   </div>, document.body);
+}
+export function StatusPopup({ notice, onClose }) {
+  if (!notice) return null;
+  const Icon = notice.kind === 'error' ? AlertCircle : CircleCheck;
+  return createPortal(<div className="status-popup-wrap">
+    <div className={'status-popup ' + notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}>
+      <Icon size={23}/><span>{notice.message}</span>
+      <button className="icon-button" aria-label="Dismiss notification" onClick={onClose}><X size={18}/></button>
+    </div>
+  </div>, document.body);
+}
+export function ConfirmAction({ message, onConfirm, onCancel, busy, confirmLabel = 'Confirm delete' }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const modal = ref.current?.closest('.modal');
+    if (modal) modal.scrollTop = 0;
+    ref.current?.focus();
+  },[]);
+  return <div className="confirm-action" ref={ref} tabIndex={-1}>
+    <h3>{message}</h3><p>This cannot be undone.</p>
+    <div className="modal-actions"><button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+      <button type="button" className="danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
+  </div>;
 }
 export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, busy }) {
   const [error, setError] = useState('');
@@ -148,6 +171,27 @@ export function CategoryManager({ categories, expenses, onChange, busy }) {
       setDeleting(null); setReplacement(''); setError('');
     } catch (err) { setError(err.message || 'Could not delete category.'); }
   }
+  const confirmRef = useRef(null);
+  useEffect(() => {
+    if (deleting) {
+      const modal = confirmRef.current?.closest('.modal');
+      if (modal) modal.scrollTop = 0;
+      confirmRef.current?.focus();
+    }
+  },[deleting]);
+  if (deleting) return <form className="confirm-action entry-form" ref={confirmRef} tabIndex={-1} onSubmit={removeCategory}>
+    <h3>Delete {deleting.name}?</h3><p>This cannot be undone.</p>
+    {affected > 0 && <label>{affected} {affected === 1 ? 'expense uses' : 'expenses use'} this category. Move them to
+      <select required value={replacement} onChange={e => setReplacement(e.target.value)}>
+        <option value="">Select another category</option>
+        {categories.filter(c => c.id !== deleting.id && !c.archived).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+    </label>}
+    {affected > 0 && !categories.some(c => c.id !== deleting.id && !c.archived) && <p className="form-hint">Add another category first to keep these expenses.</p>}
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <div className="modal-actions"><button type="button" className="secondary" onClick={() => {setDeleting(null);setError('');}}>Cancel</button>
+      <button className="danger" disabled={busy || (affected > 0 && !replacement)}>Confirm delete</button></div>
+  </form>;
   return <div className="category-manager">
     <form className="entry-form" onSubmit={submit}>
       <label>{editing ? 'Edit category' : 'New category'}<input value={name} onChange={e => setName(e.target.value)} maxLength={60} required placeholder="e.g. Groceries"/></label>
@@ -163,20 +207,7 @@ export function CategoryManager({ categories, expenses, onChange, busy }) {
         <button className="category-delete" disabled={busy} aria-label={'Delete ' + c.name} onClick={() => {setDeleting(c);setReplacement('');setError('');}}><Trash2 size={18}/> Delete</button>
       </div>
     </div>)}</div>
-    {deleting && <form className="confirm-box entry-form" onSubmit={removeCategory}>
-      <p>Delete {deleting.name}? This cannot be undone.</p>
-      {affected > 0 && <label>{affected} {affected === 1 ? 'expense uses' : 'expenses use'} this category. Move them to
-        <select required value={replacement} onChange={e => setReplacement(e.target.value)}>
-          <option value="">Select another category</option>
-          {categories.filter(c => c.id !== deleting.id && !c.archived).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>}
-      {affected > 0 && !categories.some(c => c.id !== deleting.id && !c.archived) && <p className="form-hint">Add another category first to keep these expenses.</p>}
-      <div className="inline-actions">
-        <button type="button" className="secondary" onClick={() => {setDeleting(null);setError('');}}>Cancel</button>
-        <button className="danger" disabled={busy || (affected > 0 && !replacement)}>Confirm delete</button>
-      </div>
-    </form>}
+
   </div>;
 }
 export function Empty({ title, children }) {

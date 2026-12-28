@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { CalendarDays, Check, ChevronRight, LogOut, Moon, Plus, ShieldCheck, SlidersHorizontal, Sun, Target, Wallet } from 'lucide-react';
-import { Modal, money } from './components';
+import { ConfirmAction, Modal, money } from './components';
 import { id } from './data';
 import { InstallButton } from './install';
 
@@ -11,16 +11,16 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
   const [draft,updateDraft] = useState(() => ({displayName:preferences.displayName || name, theme:preferences.theme || 'light',
     accent:preferences.accent || accents[0], favoriteCategories:preferences.favoriteCategories || [],
     hiddenCards:preferences.hiddenCards || []}));
-  const [message,setMessage] = useState(''), [error,setError] = useState('');
+  const [error,setError] = useState('');
   function setDraft(next) {
-    updateDraft(next); setMessage('');
+    updateDraft(next);
   }
   function toggle(key, value) {
     setDraft(d => ({...d,[key]:d[key].includes(value) ? d[key].filter(v => v !== value) : [...d[key],value]}));
   }
   async function save(e) {
-    e.preventDefault(); setError(''); setMessage('');
-    try { await saveSettings({preferences:{...preferences,...draft,displayName:draft.displayName.trim()}}); setMessage('Preferences saved.'); }
+    e.preventDefault(); setError('');
+    try { await saveSettings({preferences:{...preferences,...draft,displayName:draft.displayName.trim()}}); }
     catch (err) { setError(err.message || 'Could not save preferences.'); }
   }
   return <>
@@ -46,7 +46,7 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
           aria-pressed={draft.favoriteCategories.includes(c.id)} onClick={() => toggle('favoriteCategories',c.id)}><span className="legend-dot" style={{background:c.color}}/>{c.name}</button>)}</div></fieldset>
       </section>
       <div className="profile-save">
-      {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-notice" role="status">{message}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}><Check size={17}/> Save preferences</button>
       </div>
     </form>
@@ -86,6 +86,8 @@ export function Goals({ data, saveSettings, busy }) {
         <small>{money(g.saved,currency)} of {money(g.target,currency)}</small></span><ChevronRight size={17}/></button>) :
       <p className="muted-copy">Add a goal to start tracking your savings.</p>}
     {editing && <Modal title={editing.id?'Edit savings goal':'New savings goal'} onClose={close}>
+      {confirm ? <ConfirmAction message="Remove this goal?" busy={busy} confirmLabel="Confirm removal"
+        onConfirm={() => persist(goals.filter(g => g.id !== editing.id))} onCancel={() => setConfirm(false)}/> : <>
       <form className="entry-form" onSubmit={submit}>
         <label>Goal name<input name="name" required maxLength={60} defaultValue={editing.name || ''} placeholder="Emergency fund"/></label>
         <label>Target amount<input name="target" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={editing.target || ''}/></label>
@@ -93,9 +95,8 @@ export function Goals({ data, saveSettings, busy }) {
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>Save goal</button>
       </form>
-      {editing.id && (confirm ? <div className="confirm-box"><p>Remove this goal?</p><button className="danger" disabled={busy}
-        onClick={() => persist(goals.filter(g => g.id !== editing.id))}>Confirm removal</button></div> :
-        <button className="delete-link" onClick={() => setConfirm(true)}>Remove goal</button>)}
+      {editing.id && <button className="delete-link" onClick={() => setConfirm(true)}>Remove goal</button>}
+      </>}
     </Modal>}
   </section>;
 }
