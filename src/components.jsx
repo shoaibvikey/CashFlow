@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CircleCheck, AlertCircle } from 'lucide-react';
-import { displayDate, localDate, palette } from './data';
+import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CalendarDays, CircleCheck, AlertCircle } from 'lucide-react';
+import { dateOffset, displayDate, localDate, palette } from './data';
 import { billSchedule, frequencies } from './schedules';
 
 export function Brand() {
@@ -76,6 +76,26 @@ export function ConfirmAction({ message, onConfirm, onCancel, busy, confirmLabel
       <button type="button" className="danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
   </div>;
 }
+function ExpenseDateField({ initialDate }) {
+  const [selected,setSelected] = useState(initialDate || localDate());
+  const today = localDate(), yesterday = dateOffset(-1);
+  const custom = selected !== today && selected !== yesterday;
+  return <fieldset className="expense-date-field">
+    <legend>Date</legend>
+    <div className="expense-date-options">
+      {[['Yesterday',yesterday],['Today',today]].map(([label,value]) =>
+        <button key={value} type="button" aria-pressed={selected===value}
+          onClick={() => setSelected(value)}>{label}</button>)}
+      <div className={'expense-date-picker' + (custom ? ' selected' : '')}>
+        <span aria-hidden="true"><CalendarDays size={16}/>{custom && selected
+          ? displayDate(selected,{day:'numeric',month:'short'}) : 'Pick date'}</span>
+        <input type="date" name="date" aria-label="Pick date" required value={selected}
+          onChange={e => setSelected(e.target.value)}
+          onClick={e => { try { e.currentTarget.showPicker?.(); } catch { /* Native date control remains available. */ } }}/>
+      </div>
+    </div>
+  </fieldset>;
+}
 export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], onSave, onCancel, onDelete, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
@@ -119,7 +139,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
     {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
-      <label>Date<input type="date" name="date" required defaultValue={item?.date || date || localDate()}/></label>
+      <ExpenseDateField initialDate={item?.date || date || localDate()}/>
       <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
     {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}

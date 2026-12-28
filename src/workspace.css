@@ -248,3 +248,17 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
   .edit-actions { flex-wrap: nowrap; gap: 6px; }
   .edit-actions > button { min-height: 44px; padding-inline: 9px; font-size: 13px; white-space: nowrap; }
 }
+
+.expense-date-field { min-width: 0; border: 0; padding: 0; margin: 0; }
+.expense-date-field legend { color: var(--ink); font-size: 13px; font-weight: 650; margin-bottom: 7px; padding: 0; }
+.expense-date-options { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 7px; }
+.expense-date-options > button, .expense-date-picker { min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); color: var(--ink); font-size: 13px; font-weight: 600; }
+.expense-date-options > button[aria-pressed=true], .expense-date-picker.selected { border-color: var(--purple); background: var(--soft); color: var(--purple-dark); }
+.expense-date-picker { position: relative; display: grid; place-items: center; }
+.expense-date-picker span { display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; }
+.expense-date-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.expense-date-picker:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+@media (max-width: 380px) {
+  .expense-date-options { gap: 5px; }
+  .expense-date-options > button, .expense-date-picker { font-size: 12px; }
+}
