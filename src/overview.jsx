@@ -4,6 +4,7 @@ import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
 import { spendingLimitForDay } from './budget-calculations';
+import { nextBillDate } from './schedules';
 
 function upcomingPayments(data, today) {
   const now = new Date();
@@ -11,9 +12,9 @@ function upcomingPayments(data, today) {
     const last = new Date(year,month+1,0).getDate();
     return localDate(new Date(year,month,Math.min(day,last)));
   }
-  const bills = data.bills.filter(b => b.due_day).map(b => {
-    const current = dueDate(b.due_day);
-    return {...b,date:current < today ? dueDate(b.due_day,now.getFullYear(),now.getMonth()+1) : current};
+  const bills = data.bills.flatMap(b => {
+    const date = nextBillDate(b,data.settings,today);
+    return date ? [{...b,date}] : [];
   });
   const loans = data.loans.flatMap(l => {
     const [year,month,day] = l.start_date.split('-').map(Number);

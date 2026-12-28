@@ -54,7 +54,7 @@ export function Borrowings({ data, saveSettings, busy }) {
         <label>Amount borrowed<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={editing.amount || ''} placeholder="0.00"/></label>
         <label>Borrowing month<input name="borrowedMonth" type="month" required defaultValue={editing.borrowedMonth || editing.month || currentMonth}/></label>
         <label>Repayment month<input name="month" type="month" required defaultValue={editing.month || currentMonth}/></label>
-        <label className="toggle-row"><span>Repaid</span><input name="paid" type="checkbox" defaultChecked={!!editing.paid}/></label>
+        <label className="toggle-row borrowing-paid"><span>Repaid</span><input name="paid" type="checkbox" defaultChecked={!!editing.paid}/></label>
         {error && <p role="alert" className="form-error">{error}</p>}
         <div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button>
           <button className="primary" disabled={busy}>Save borrowing</button></div>

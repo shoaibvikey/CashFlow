@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus } from 'lucide-react';
 import { displayDate, localDate, palette } from './data';
+import { billSchedule, frequencies } from './schedules';
 
 export function Brand() {
   return <div className="brand"><span className="brand-mark">
@@ -70,7 +71,9 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
     const values = Object.fromEntries(new FormData(e.currentTarget));
     if ('amount' in values) values.amount = Number(values.amount);
     if ('salary' in values) values.salary = Number(values.salary);
+    if (type === 'loan' && values.start_date) values.start_date += '-01';
     if ('installments' in values) values.installments = Number(values.installments);
+    if ('frequency' in values) values.frequency = Number(values.frequency);
     if ('due_day' in values) values.due_day = values.due_day ? Number(values.due_day) : null;
     if ('name' in values) values.name = values.name.trim();
     if ('note' in values) values.note = values.note.trim();
@@ -97,11 +100,17 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={240} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
     {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}
-    {type === 'bill' && <label><span>Monthly due day <small className="optional">(optional)</small></span>
-      <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>}
+    {type === 'bill' && <>
+      <label>Repeats<select name="frequency" defaultValue={billSchedule(item || {},settings).frequency}>
+        {frequencies.map(([n,label]) => <option key={n} value={n}>{label}</option>)}
+      </select></label>
+      <label>First billing month<input type="month" name="startMonth" required
+        defaultValue={billSchedule(item || {},settings).startMonth || localDate().slice(0,7)}/></label>
+      <label><span>Due day <small className="optional">(optional)</small></span>
+      <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label></>}
     {type === 'loan' && <>
       <label>Total installments<input name="installments" type="number" min="1" max="1200" step="1" required defaultValue={item?.installments || ''}/></label>
-      <label>Start date<input name="start_date" type="date" required defaultValue={item?.start_date || localDate()}/></label>
+      <label>First installment month<input name="start_date" type="month" required defaultValue={item?.start_date?.slice(0,7) || localDate().slice(0,7)}/></label>
     </>}
     {type === 'settings' && <>
       <label>Monthly income<input name="salary" type="number" min="0" step="0.01" required defaultValue={settings.salary}/></label>
@@ -151,7 +160,7 @@ export function CategoryManager({ categories, expenses, onChange, busy }) {
       <CategoryBadge category={c}/>
       <div className="inline-actions">
         <button className="icon-button" aria-label={'Edit ' + c.name} onClick={() => { setEditing(c); setName(c.name); setColor(c.color); setDeleting(null); }}><Pencil size={16}/></button>
-        <button className="icon-button" disabled={busy} aria-label={'Delete ' + c.name} onClick={() => {setDeleting(c);setReplacement('');setError('');}}><Trash2 size={16}/></button>
+        <button className="category-delete" disabled={busy} aria-label={'Delete ' + c.name} onClick={() => {setDeleting(c);setReplacement('');setError('');}}><Trash2 size={18}/> Delete</button>
       </div>
     </div>)}</div>
     {deleting && <form className="confirm-box entry-form" onSubmit={removeCategory}>

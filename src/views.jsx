@@ -5,19 +5,18 @@ import { CategoryBadge, Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
+import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
-  const [y, m] = month.split('-').map(Number);
-  const [sy, sm] = loan.start_date.split('-').map(Number);
-  const elapsed = (y - sy) * 12 + m - sm;
-  return elapsed < 0 ? 'Upcoming' : elapsed >= Number(loan.installments) ? 'Completed' : 'Active';
+  return loanProgress(loan,month).status;
 }
 export function totals(data, month) {
   const expenses = data.expenses.filter(e => e.date.startsWith(month));
   const activeLoans = data.loans.filter(l => loanStatus(l, month) === 'Active');
   const borrowings = borrowingsForMonth(data,month);
-  const fixed = sum(data.bills) + sum(activeLoans) + sum(borrowings);
+  const dueBills = data.bills.filter(b => billDueInMonth(b,data.settings,month));
+  const fixed = sum(dueBills) + sum(activeLoans) + sum(borrowings);
   const spent = sum(expenses);
   const salary = Number(data.settings.salary);
   const available = salary * .8 - fixed - spent;
@@ -29,7 +28,7 @@ export function totals(data, month) {
   const safe = month === today.slice(0,7)
     ? Math.max(0, spendingLimitForDay(data,today,fixed) - sum(expenses.filter(e => e.date === today)))
     : Math.max(0, available / daysLeft);
-  return { expenses, activeLoans, borrowings, fixed, spent, salary, available, safe, groups };
+  return { expenses, activeLoans, dueBills, borrowings, fixed, spent, salary, available, safe, groups };
 }
 function Metric({ icon: Icon, tone, label, value, detail }) {
   return <div className="metric-card"><span className={'metric-icon ' + tone}><Icon size={21}/></span>
@@ -274,20 +273,45 @@ export function Reports({ data, onAction }) {
 }
 export function FixedBills({ data, onAction, saveSettings, busy }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
+  const [tab,setTab] = useState('bills'), [selectedLoan,setSelectedLoan] = useState(null);
+  const loan = data.loans.find(l => l.id === selectedLoan);
+  const progress = loan && loanProgress(loan,month);
   return <>
-    <div className="page-heading"><div><h1>Fixed bills</h1></div>
-      <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
-    <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(data.bills) + sum(t.borrowings),currency)} detail={data.bills.length + (data.bills.length===1 ? ' recurring bill' : ' recurring bills') + (t.borrowings.length ? ' · ' + t.borrowings.length + ' borrowings' : '')}/>
-      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + (t.activeLoans.length===1 ? ' active loan' : ' active loans')}/></div>
-    <div className="bill-columns">
-    <section className="panel"><div className="panel-heading"><div><h2>Recurring bills</h2></div></div>
-      {data.bills.length ? data.bills.map(b => <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span><div className="item-copy"><strong>{b.name}</strong><small>{b.due_day?'Monthly · Day ' + b.due_day:'Monthly bill'}</small></div><b>{money(b.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+b.name} onClick={() => onAction('bill',b)}>Edit</button></div>) : <Empty title="No recurring bills">Add rent, subscriptions or other monthly bills.</Empty>}
-    </section>
-    <section className="panel"><div className="panel-heading"><div><h2>Loans</h2></div><button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
-      {data.loans.length ? data.loans.map(l => <div className="item-row" key={l.id}><span className="metric-icon blue"><Landmark size={18}/></span><div className="item-copy"><strong>{l.name}</strong><small>{loanStatus(l,month)} · {l.installments} installments · {displayDate(l.start_date)}</small></div><b>{money(l.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+l.name} onClick={() => onAction('loan',l)}>Edit</button></div>) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
-    </section>
+    <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
+    <div className="metrics two"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(t.dueBills) + sum(t.borrowings),currency)} detail={t.dueBills.length + ' recurring bills' + (t.borrowings.length ? ' · ' + t.borrowings.length + ' borrowings' : '')}/>
+      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/></div>
+    <div className="segmented bills-tabs" role="group" aria-label="Fixed bills view">
+      <button className={tab==='bills'?'selected':''} aria-pressed={tab==='bills'} onClick={() => setTab('bills')}>Recurring bills</button>
+      <button className={tab==='loans'?'selected':''} aria-pressed={tab==='loans'} onClick={() => setTab('loans')}>Loans</button>
     </div>
+    {tab === 'bills' ? <>
+    <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
+      <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
+      {data.bills.length ? data.bills.map(b => {
+        const schedule = billSchedule(b,data.settings);
+        return <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span>
+          <div className="item-copy"><strong>{b.name}</strong><small>{frequencies.find(([n]) => n===schedule.frequency)[1]}{b.due_day ? ' · Day ' + b.due_day : ''}{schedule.startMonth ? ' · From ' + monthLabel(schedule.startMonth) : ''}</small></div>
+          <b>{money(b.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+b.name} onClick={() => onAction('bill',b)}>Edit</button></div>;
+      }) : <Empty title="No recurring bills">Add rent, subscriptions or other recurring bills.</Empty>}
+    </section>
     <Borrowings data={data} saveSettings={saveSettings} busy={busy}/>
+    </> : <section className="panel"><div className="panel-heading"><h2>Loans</h2>
+      <button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
+      {data.loans.length ? data.loans.map(l => {
+        const p = loanProgress(l,month);
+        return <button className="loan-row" key={l.id} onClick={() => setSelectedLoan(l.id)}>
+          <span className="metric-icon blue"><Landmark size={18}/></span><span className="item-copy"><strong>{l.name}</strong>
+          <small>{p.status} · {p.completed} of {p.total} installments</small></span><b>{money(l.amount,currency,2)}</b><ChevronRight size={18}/></button>;
+      }) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
+    </section>}
+    {loan && <Modal title={loan.name} onClose={() => setSelectedLoan(null)}>
+      <div className="daily-total"><small>Monthly installment</small><strong>{money(loan.amount,currency,2)}</strong></div>
+      <div className="loan-progress"><div><strong>{progress.completed} of {progress.total} installments</strong><span>{progress.status}</span></div>
+        <progress value={progress.completed} max={progress.total || 1}/>
+        <p>{progress.remaining} remaining</p><small>First installment · {monthLabel(loan.start_date.slice(0,7))}</small>
+        <p className="form-hint">Progress counts installments scheduled through this month.</p></div>
+      <div className="modal-actions"><button className="secondary" onClick={() => {setSelectedLoan(null);onAction('loan',loan);}}>Edit loan</button></div>
+    </Modal>}
   </>;
 }
 export function Budget({ data, onAction, saveSettings, busy }) {

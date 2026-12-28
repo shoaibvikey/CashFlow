@@ -122,13 +122,27 @@ function App() {
       const next = await changeData(userId,table,method,values,id);
       dataRevision.current++; setData(next);
       if (!values?.preferences) setToast('Changes saved');
+      return next;
     }
     catch (error) { if (table === 'categories' && method === 'delete') setReload(n => n+1); throw error; }
     finally { setBusy(false); }
   }
   async function save(values) {
     const {type,item} = modal;
-    await mutate(tableFor[type],item?'update':'insert',values,item?.id);
+    if (type === 'bill') {
+      const {frequency,startMonth,...billValues} = values;
+      const previousIds = new Set(data.bills.map(b => b.id));
+      const next = await mutate('bills',item?'update':'insert',billValues,item?.id);
+      const savedBill = item || next.bills.find(b => !previousIds.has(b.id));
+      if (!savedBill) throw new Error('Bill saved, but its schedule could not be identified. Refresh before editing it.');
+      // Keep the saved record open if saving the schedule fails, so retrying cannot create a duplicate.
+      setModal({type,item:savedBill});
+      const prefs = next.settings.preferences || {};
+      await mutate('settings','update',{preferences:{...prefs,
+        billSchedules:{...(prefs.billSchedules || {}),[savedBill.id]:{frequency,startMonth}}}});
+    } else {
+      await mutate(tableFor[type],item?'update':'insert',values,item?.id);
+    }
     setModal(null);
   }
   async function remove() {
