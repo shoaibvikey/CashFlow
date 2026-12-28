@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs><linearGradient id="tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#5140c5"/><stop offset="1" stop-color="#302080"/>
+    <stop stop-color="#7561df"/><stop offset="1" stop-color="#4833ae"/>
   </linearGradient></defs>
   <rect width="64" height="64" rx="16" fill="url(#tile)"/>
-  <polygon points="39,15 25,15 13,27 13,39 25,50 39,50 47,42 28,42 21,35 21,30 29,22 39,22" fill="#ffffff"/>
-  <polygon points="29,34 40,23 35,23 35,17 51,17 51,33 45,33 45,27 33,39" fill="#75f0ce"/>
+  <path d="M18 14L46 14L46 19L37 19C39 21 40 23 40 24L46 24L46 29L40 29C39 35 34 39 27 40L43 51L34 51L18 40L18 35L25 35C30 35 34 33 35 29L18 29L18 24L34 24C32 20 29 19 25 19L18 19Z" fill="#fff"/>
 </svg>

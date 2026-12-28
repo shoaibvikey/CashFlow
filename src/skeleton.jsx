@@ -67,7 +67,7 @@ export function PageSkeleton({ page = 'Overview' }) {
 export function SkeletonShell({ page }) {
   return <div className="skeleton-shell">
     <aside className="skeleton-sidebar" aria-hidden="true">
-      <div className="skeleton-brand"><Bone shape="icon"/><Bone shape="value"/></div>
+      <div className="skeleton-brand"><img className="skeleton-brand-mark" src={import.meta.env.BASE_URL + 'mark.svg'} alt=""/><Bone shape="value"/></div>
       {repeat(6, i => <div className="skeleton-nav" key={i}><Bone shape="icon"/><Bone/></div>)}
       <div className="skeleton-footer"><Bone shape="icon"/><Bone/></div>
     </aside>

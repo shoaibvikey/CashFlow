@@ -137,3 +137,5 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .skeleton-bone::after { animation: none; }
 }
+
+.skeleton-brand-mark { width: 38px; height: 38px; flex: none; border-radius: 11px; }
