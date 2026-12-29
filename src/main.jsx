@@ -7,8 +7,8 @@ import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
 import { Budget, Expenses, FixedBills, Reports } from './views';
 import { Overview } from './overview';
 import { Profile } from './personal';
-import { Challenges } from './challenges';
-import { PurchasingPower } from './purchasing-power';
+
+
 import { loanCreditAccount, loanInMonth } from './payments';
 import { monthlyObligations, incomeForMonth } from './cashflow';
 import { IncomeCheckIn } from './monthly-workflow';
@@ -22,6 +22,9 @@ import './auth.css';
 import './reports.css';
 import './challenges.css';
 import './motion.css';
+
+const Challenges = React.lazy(() => import('./challenges').then(m => ({default:m.Challenges})));
+const PurchasingPower = React.lazy(() => import('./purchasing-power').then(m => ({default:m.PurchasingPower})));
 
 const pages = [
   ['Overview',LayoutDashboard], ['Expenses',ReceiptText], ['Reports',BarChart3],
@@ -252,7 +255,7 @@ function App() {
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
           !loaded || loadedOwner.current !== owner ? <PageSkeleton page={page}/> :
-            <div className="page-enter" key={page}><View {...props}/></div>}
+            <div className="page-enter" key={page}><React.Suspense fallback={<PageSkeleton page={page}/>}><View {...props}/></React.Suspense></div>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">

@@ -25,7 +25,7 @@ function upcomingPayments(data, today) {
     const elapsed = (dy-year)*12+dm-month;
     return elapsed >= 0 && elapsed < Number(l.installments) ? [{...l,date}] : [];
   });
-  return [...bills,...loans].sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
+  return [...bills,...loans].filter(b => !b.date.startsWith(today.slice(0,7))).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
 }
 
 function Balance({ summary, currency, today, onAction }) {
@@ -44,12 +44,13 @@ function Balance({ summary, currency, today, onAction }) {
       </button>
     </div>
     <strong className="balance-amount">{hidden ? '••••••' : money(available, currency)}</strong>
-    <div className="balance-month">{monthLabel(today.slice(0,7))}</div>
+    <div className="balance-month">{monthLabel(today.slice(0,7))}
+      {salary > 0 && <button className="income-link" onClick={() => onAction('income')}>Edit income <ArrowUpRight size={14}/></button>}</div>
     <div className="balance-foot">
       {salary > 0 ? <>
         <div><span>Monthly budget used</span><b>{Math.round(used)}%</b></div>
         <div className="balance-track"><span style={{ width: Math.min(100, used)+'%' }}/></div>
-        <small>After bills, spending and planned savings</small>
+        <small>After bills, spending and savings</small>
       </> : <button className="income-link" onClick={() => onAction('income')}>Set monthly income <ArrowUpRight size={16}/></button>}
     </div>
   </section>;
@@ -166,26 +167,9 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
     </div>
     <div className="dashboard">
       <Balance today={today} summary={t} currency={currency} onAction={onAction}/>
-      <section className="panel monthly-cash-summary">
-        <div className="panel-heading"><h2>Monthly cash flow</h2><button className="text-button" onClick={() => onAction('income')}>Edit income</button></div>
-        <div className="cash-flow-lines">
-          <span>Salary <b>{money(t.salary,currency,2)}</b></span>
-          <span>Cash / UPI spending <b>− {money(t.flow.cashSpent,currency,2)}</b></span>
-          <span>Credit repayments <b>− {money(t.flow.repaid,currency,2)}</b></span>
-          <span>Unpaid cash commitments <b>− {money(t.flow.reserved,currency,2)}</b></span>
-          <span>Estimated credit bills due <b>− {money(t.flow.creditDue,currency,2)}</b></span>
-          {t.flow.legacyPaid > 0 && <span>Previously marked borrowing paid <b>− {money(t.flow.legacyPaid,currency,2)}</b></span>}
-          <span><strong>After fixed payments</strong><b>{money(t.flow.afterFixed,currency,2)}</b></span>
-          <span>Saved <b>− {money(t.flow.savings.saved,currency,2)}</b></span>
-          <span>Still planned for savings <b>− {money(t.flow.savings.remainingPlan,currency,2)}</b></span>
-        </div>
-        <small className="muted-copy">Credit purchases use their account limit. Cash flow changes when you repay them.</small>
-      </section>
-      <PaymentReminders data={data} onIncome={() => onAction('income')}
-        onPay={row => onAction('expense',null,today,row)} onCredit={() => navigate('Purchasing power')}/>
       <section className={'panel today-strip phone-only' + (longAmounts ? ' long-amounts' : '')}>
-        <div><small>Spent today</small><strong>{spentToday}</strong></div>
-        <button onClick={() => onAction('settings')}>
+        <div><small>Cash out today</small><strong>{spentToday}</strong></div>
+        <button onClick={() => navigate('Budget')}>
           <small>{hasIncome && daily>limit ? 'Over daily limit' : 'Daily limit left'} <ChevronRight size={14}/></small>
           <strong className={hasIncome && daily>limit?'over-limit':''}>{remaining}</strong>
         </button>
@@ -203,12 +187,14 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
             <ChevronRight size={17}/>
           </button>)}
       </div>
+      <PaymentReminders flow={t.flow} data={data} compact onIncome={() => onAction('income')}
+        onPay={row => onAction('expense',null,today,row)} onCredit={() => navigate('Purchasing power')}/>
       <section className={'panel recent' + (hidden.includes('recent') ? ' desktop-only' : '')}>
         <div className="panel-heading"><h2>Recent expenses</h2><LinkButton onClick={() => navigate('Expenses')}>View all</LinkButton></div>
         <ExpenseList expenses={recent} categories={data.categories} currency={currency} onEdit={e => onAction('expense',e)}/>
       </section>
       <Breakdown groups={t.groups} spent={t.spent} currency={currency} navigate={navigate}/>
-      {!hidden.includes('bills') && <section className="panel phone-only"><div className="panel-heading"><h2>Upcoming payments</h2>
+      {!hidden.includes('bills') && upcoming.length > 0 && <section className="panel phone-only"><div className="panel-heading"><h2>Upcoming payments</h2>
         <LinkButton onClick={() => navigate('Fixed bills')}>View all</LinkButton></div>
         {upcoming.length ? upcoming.map(b => <button className="payment-preview" key={b.id} onClick={() => onAction(b.start_date?'loan':'bill',b)}>
           <time dateTime={b.date}>{displayDate(b.date,{day:'numeric'})}<small>{displayDate(b.date,{month:'short'})}</small></time>

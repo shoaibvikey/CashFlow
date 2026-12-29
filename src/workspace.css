@@ -304,3 +304,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .cash-flow-report .cash-flow-lines > span { border: 0; padding: 0; }
 .cash-flow-report .cash-flow-lines > span:has(strong) { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; }
 .savings-entry { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 12px 0; border-top: 1px solid var(--line); }
+.bills-tabs button { min-height: 42px; }
+@media (max-width: 420px) {
+  .bills-tabs button { padding-inline: 2px; font-size: 11px; }
+}

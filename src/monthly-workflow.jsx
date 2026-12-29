@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, CalendarDays } from 'lucide-react';
 import { Modal, money } from './components';
-import { incomeForMonth, monthlyCashFlow, monthlyObligations } from './cashflow';
+import { incomeForMonth } from './cashflow';
 import { localDate, monthLabel } from './data';
 
 export function IncomeCheckIn({ data, onClose, onSave, busy }) {
@@ -40,19 +40,25 @@ export function IncomeCheckIn({ data, onClose, onSave, busy }) {
     </form>
   </Modal>;
 }
-export function PaymentReminders({ data, onPay, onIncome, onCredit }) {
-  const month = localDate().slice(0,7), rows = monthlyObligations(data,month);
-  const creditDue = monthlyCashFlow(data,month).statements;
-  const paid = rows.filter(r => r.paid).length;
+export function PaymentReminders({ data, flow, onPay, onIncome, onCredit, compact = false }) {
+  const [expanded,setExpanded] = useState(false);
+  const month = localDate().slice(0,7);
+  const {obligations:rows,statements:creditDue} = flow;
+  const pending = rows.filter(r => !r.paid).sort((a,b) => (a.day || 32)-(b.day || 32));
+  const ordered = [...pending,...rows.filter(r => r.paid)];
+  const limit = compact ? 3 : 5;
+  const visible = expanded ? ordered : ordered.slice(0,limit);
   return <section className="panel payment-reminders">
-    <div className="panel-heading"><h2>Payments this month</h2><small>{paid} of {rows.length} paid</small></div>
+    <div className="panel-heading"><h2>Payments this month</h2><small>{pending.length + creditDue.length} pending</small></div>
     {(typeof data.settings.preferences?.worksShifts !== 'boolean' || (data.settings.preferences.worksShifts && !incomeForMonth(data,month).confirmed)) && <button className="text-button" onClick={onIncome}>Confirm monthly income</button>}
-    {rows.length ? rows.map(row => <div className="reminder-row" key={row.type + row.id}>
+    {rows.length ? visible.map(row => <div className="reminder-row" key={row.type + row.id}>
       <span className="metric-icon blue">{row.paid ? <Check size={18}/> : <CalendarDays size={18}/>}</span>
       <span className="item-copy"><strong>{row.name}</strong><small>{row.paid ? 'Paid' : 'Pending'} · {row.day ? 'Due day ' + row.day : 'This month'}{row.account ? ' · ' + row.account.name : ''}</small></span>
       <b>{money(row.amount,data.settings.currency,2)}</b>
       {!row.paid && <button className="secondary" onClick={() => onPay(row)}>Log payment</button>}
-    </div>) : <p className="muted-copy">No fixed payments scheduled this month.</p>}
+    </div>) : !creditDue.length && <p className="muted-copy">No payments due.</p>}
+    {rows.length > limit && <button className="text-button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? 'Show fewer' : 'View all ' + rows.length + ' payments'}</button>}
     {creditDue.length > 0 && <div className="credit-details"><h3>Estimated credit bills due</h3>
       {creditDue.map(s => <div className="reminder-row" key={s.account.id + s.month}>
         <span className="item-copy"><strong>{s.account.name}</strong><small>{monthLabel(s.month)}</small></span>

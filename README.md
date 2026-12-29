@@ -50,7 +50,7 @@ Sign in with email or configured providers, create an account, recover a passwor
 
 ### Overview
 
-Available funds subtract bills, spending and the 20% savings allocation from income. Hide the balance with the eye button. Switch the spending chart between seven days and month to date, and open recent expenses. Desktop adds fixed commitments, safe daily spending and category shares.
+Available funds account for spending, unpaid bills and the monthly savings plan. Hide the balance with the eye button. Switch the spending chart between seven days and month to date, and open recent expenses. Desktop adds fixed commitments, safe daily spending and category shares.
 
 [![Overview on phone](docs/screenshots/overview-phone.png)](docs/screenshots/overview-phone.png)
 [![Overview on desktop](docs/screenshots/overview-desktop.png)](docs/screenshots/overview-desktop.png)
@@ -63,6 +63,8 @@ Search notes and category names, filter by month and category, and select a tran
 [![Expenses on desktop](docs/screenshots/expenses-desktop.png)](docs/screenshots/expenses-desktop.png)
 
 ### Reports
+
+Use the shared month selector to switch periods. **Cash flow** shows your remaining salary and savings. **Spending** opens the calendar and category heatmap. **Payments** compares cash, UPI and credit usage.
 
 Navigate months with arrows or swipe the calendar. The summary shows monthly spending and averages. Select a date to open its daily breakdown.
 
@@ -78,7 +80,7 @@ Add and edit recurring bills and loans. A bill can have a monthly due day. Activ
 
 ### Budget
 
-Set income and spending limits in financial settings. The planner calculates 50% needs, 30% wants and 20% savings, and compares fixed commitments with the needs target.
+Use Edit income in Budget to update salary. The daily spending limit is calculated automatically. The planner calculates 50% needs, 30% wants and 20% savings, and compares fixed commitments with the needs target.
 
 [![Budget on phone](docs/screenshots/budget-phone.png)](docs/screenshots/budget-phone.png)
 [![Budget on desktop](docs/screenshots/budget-desktop.png)](docs/screenshots/budget-desktop.png)

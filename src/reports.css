@@ -215,3 +215,36 @@
   .report-toolbar .month-nav .text-button { padding: 0 2px; font-size: 12px; }
   .report-panel .report-toolbar h2 { font-size: 15px; }
 }
+
+.report-controls, .report-pair { display: grid; gap: var(--gap); align-items: start; }
+.report-controls { margin-bottom: var(--gap); align-items: center; }
+.report-switch { padding: 4px; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; }
+.report-switch button { flex: 1; min-height: 40px; font-size: 13px; }
+.report-switch .selected { background: var(--purple); color: white; border-radius: 10px; }
+.report-controls .report-toolbar { gap: 10px; flex-wrap: wrap; }
+.report-controls h2 { font-size: 17px; letter-spacing: -.025em; }
+.report-pair > .panel { margin: 0; }
+.report-pair .panel-heading, .payment-reminders .panel-heading { flex-wrap: wrap; gap: 6px; }
+.report-pair .cash-report-total { background: var(--canvas); padding: 16px; border-radius: 12px; overflow-wrap: anywhere; }
+.report-pair .cash-report-total strong { font-size: clamp(24px,3vw,34px); }
+.cash-flow-report .cash-report-total { background: linear-gradient(115deg,#28205e,#5145b7); color: white; }
+.cash-flow-report .cash-report-total small { color: #edeaff; }
+.report-pair .cash-flow-lines { font-size: 14px; gap: 14px; margin: 20px 0; }
+.report-pair :is(b,strong,.savings-entry,.credit-details p) { overflow-wrap: anywhere; }
+.report-pair .form-hint { line-height: 1.5; margin-block: 12px; }
+.report-pair .inline-actions > button { flex: 1 1 auto; }
+.report-pair .savings-entry { margin-top: 12px; }
+.budget-saving { margin-top: var(--gap); }
+@media (min-width: 960px) {
+  .report-controls { grid-template-columns: minmax(300px,380px) auto; justify-content: space-between; }
+  .report-pair { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+  .payments-pair { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); }
+}
+@media (max-width: 480px) {
+  .report-switch button { padding-inline: 4px; }
+  .report-pair .cash-flow-lines { font-size: 13px; }
+  .report-controls .month-nav .text-button { padding-inline: 2px; }
+  .report-controls h2 { font-size: 15px; }
+  .report-pair .credit-report-account { padding-left: 0; flex-wrap: wrap; }
+  .report-pair .credit-report-heading b { white-space: normal; }
+}
