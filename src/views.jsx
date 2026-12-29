@@ -5,7 +5,7 @@ import { CategoryBadge, Empty, ExpenseDateField, ExpenseList, Modal, PaymentFiel
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
-import { paymentLabel } from './payments';
+import { creditUsage, creditSummary, paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
@@ -18,18 +18,20 @@ export function totals(data, month) {
   const borrowings = borrowingsForMonth(data,month);
   const dueBills = data.bills.filter(b => billDueInMonth(b,data.settings,month));
   const fixed = sum(dueBills) + sum(activeLoans) + sum(borrowings);
+  const linkedEMI = sum(expenses.filter(e => e.loan_id && activeLoans.some(l => l.id === e.loan_id)));
+  const netFixed = Math.max(0,fixed-linkedEMI);
   const spent = sum(expenses);
   const salary = Number(data.settings.salary);
-  const available = salary * .8 - fixed - spent;
+  const available = salary * .8 - netFixed - spent;
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const groups = data.categories.map(c => ({ ...c, total: sum(expenses.filter(e => e.category_id === c.id)) }))
     .filter(c => c.total > 0).sort((a, b) => b.total - a.total);
   const today = localDate();
   const safe = month === today.slice(0,7)
-    ? Math.max(0, spendingLimitForDay(data,today,fixed) - sum(expenses.filter(e => e.date === today)))
+    ? Math.max(0, spendingLimitForDay(data,today,netFixed) - sum(expenses.filter(e => e.date === today)))
     : Math.max(0, available / daysLeft);
-  return { expenses, activeLoans, dueBills, borrowings, fixed, spent, salary, available, safe, groups };
+  return { expenses, activeLoans, dueBills, borrowings, fixed, netFixed, spent, salary, available, safe, groups };
 }
 function Metric({ icon: Icon, tone, label, value, detail }) {
   return <div className="metric-card"><span className={'metric-icon ' + tone}><Icon size={21}/></span>
@@ -45,14 +47,15 @@ function QuickEntry({ data, onQuickAdd, onAction, busy }) {
     if (!Number.isFinite(amount) || amount <= 0) { setError('Enter a positive amount.'); return; }
     if (!date) { setError('Choose an expense date.'); return; }
     try {
-      await onQuickAdd({category_id:category.id,amount,date,note:'',payment_method:payment.method,payment_account_id:payment.accountId});
+      await onQuickAdd({category_id:category.id,amount,date,note:'',payment_method:payment.method,payment_account_id:payment.accountId,loan_id:payment.loanId || ''});
+      setPayment(prev => ({...prev,loanId:''}));
       setAmounts(prev => ({...prev,[category.id]:''})); setError('');
     } catch (err) { setError(err.message || 'Could not save expense.'); }
   }
   return <section className="panel quick-entry">
     <div className="panel-heading"><div><h2>Daily entry</h2></div></div>
     <ExpenseDateField value={date} onChange={setDate}/>
-    <div className="entry-form quick-payment"><PaymentFields preferences={data.settings.preferences} value={payment} onChange={setPayment}/></div>
+    <div className="entry-form quick-payment"><PaymentFields preferences={data.settings.preferences} value={payment} onChange={setPayment} data={data} date={date}/></div>
     {categories.map(c => <form className="quick-row" key={c.id} onSubmit={e => save(e,c)}>
       <CategoryBadge category={c}/><input aria-label={'Amount for ' + c.name} type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} placeholder="0.00"
         value={amounts[c.id] || ''} onChange={e => setAmounts(prev => ({...prev,[c.id]:e.target.value}))}/>
@@ -209,7 +212,36 @@ function CategoryWaffle({ groups, spent, currency, onOpen, expanded = false, lab
         <p className="muted-copy">No spending recorded.</p>}
     </div>;
 }
-export function Reports({ data, onAction }) {
+function CreditReport({ data, month, navigate }) {
+  const currency = data.settings.currency;
+  const usage = creditUsage(data,month);
+  const balances = creditSummary(data);
+  const today = localDate();
+  const unassigned = data.expenses.filter(e => e.date?.slice(0,7) === month && e.date <= today && !e.payment_account_id &&
+    ['credit','later','line'].includes(e.payment_method));
+  const cash = n => money(n,currency,2);
+  return <section className="panel credit-report">
+    <div className="panel-heading"><h2>Credit usage</h2>
+      <button className="text-button" onClick={() => navigate('Purchasing power')}>Manage accounts <ChevronRight size={16}/></button></div>
+    {['credit','later','line'].map(type => {
+      const accounts = usage.filter(a => a.type === type);
+      const current = balances.filter(a => a.type === type);
+      const loose = sum(unassigned.filter(e => e.payment_method === type));
+      const used = accounts.reduce((n,a) => n+a.used,0);
+      const limit = current.reduce((n,a) => n+Number(a.limit),0);
+      const outstanding = current.reduce((n,a) => n+a.balance,0);
+      return <div className="credit-report-group" key={type}>
+        <div className="credit-report-heading"><strong>{paymentLabel(type)}</strong><b>{cash(used+loose)}</b></div>
+        {current.length > 0 && <small>{cash(outstanding)} of {cash(limit)} used ({limit ? Math.round(outstanding/limit*100) : 0}%) · {cash(current.reduce((n,a) => n+a.available,0))} available now</small>}
+        {accounts.map(a => <div className="credit-report-account" key={a.id}>
+          <span>{a.name}<small>{cash(a.spending)} expenses · {cash(a.emi)} EMI</small></span><b>{cash(a.used)}</b></div>)}
+        {loose > 0 && <small>{cash(loose)} unassigned · assign an account to track its limit</small>}
+      </div>;
+    })}
+    <p className="form-hint">Usage is for the selected month. Available credit reflects recorded balances today.</p>
+  </section>;
+}
+export function Reports({ data, onAction, navigate }) {
   const [month,setMonth] = useState(localDate().slice(0,7)), [selected,setSelected] = useState('');
   const [showBreakdown,setShowBreakdown] = useState(false);
   const closeDay = useCallback(() => setSelected(''), []);
@@ -254,7 +286,7 @@ export function Reports({ data, onAction }) {
             </div>
           </div>
           <ExpenseCalendar month={month} dailyTotals={dailyTotals} currency={currency}
-            dailyLimits={dailyTotals.map((_,i) => Number(data.settings.salary) > 0 ? spendingLimitForDay(data,month + '-' + String(i+1).padStart(2,'0'),t.fixed) : -1)} onSelect={setSelected} onShift={changeMonth}/>
+            dailyLimits={dailyTotals.map((_,i) => Number(data.settings.salary) > 0 ? spendingLimitForDay(data,month + '-' + String(i+1).padStart(2,'0'),t.netFixed) : -1)} onSelect={setSelected} onShift={changeMonth}/>
         </section>
         <section className="panel report-category-breakdown" aria-label="Monthly spending by category">
           <div className="report-category-heading"><h2>Spending breakdown</h2>
@@ -266,6 +298,7 @@ export function Reports({ data, onAction }) {
         </section>
       </div>
     </div>
+    <CreditReport data={data} month={month} navigate={navigate}/>
     {selected && <DayBreakdown date={selected} expenses={selectedRows} categories={data.categories}
       currency={currency} onClose={closeDay} onAction={onAction}/>}
     {showBreakdown && <Modal title="Spending breakdown" subtitle={monthLabel(month)} onClose={() => setShowBreakdown(false)} wide>

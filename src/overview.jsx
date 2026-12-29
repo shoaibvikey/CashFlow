@@ -143,7 +143,7 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
   const today = localDate(), currency = data.settings.currency;
   const t = totals(data,today.slice(0,7));
   const daily = sum(t.expenses.filter(e => e.date === today));
-  const limit = spendingLimitForDay(data,today,t.fixed);
+  const limit = spendingLimitForDay(data,today,t.netFixed);
   const hasIncome = t.salary > 0;
   const spentToday = money(daily,currency,2);
   const remaining = hasIncome ? money(Math.abs(limit-daily),currency,2) : 'Set income';

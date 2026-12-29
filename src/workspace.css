@@ -278,3 +278,10 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .credit-details { display: grid; gap: 10px; margin: 16px 0; }
 .credit-details p { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .credit-details b { color: var(--ink); }
+.credit-report { margin-top: 20px; }
+.credit-report-group { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 7px; }
+.credit-report-heading, .credit-report-account { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.credit-report-group small { color: var(--muted); }
+.credit-report-account { padding-left: 12px; }
+.credit-report-account span { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.credit-report-account b, .credit-report-heading b { white-space: nowrap; }

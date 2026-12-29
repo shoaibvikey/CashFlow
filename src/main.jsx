@@ -9,6 +9,7 @@ import { Overview } from './overview';
 import { Profile } from './personal';
 import { Challenges } from './challenges';
 import { PurchasingPower } from './purchasing-power';
+import { loanCreditAccount, loanInMonth } from './payments';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
@@ -119,6 +120,16 @@ function App() {
   function navigate(next) { notify(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
   function action(type,item = null,date = null) { notify(''); setModal({type,item,date}); setAccount(false); }
   async function mutate(table,method,values,id, silent = false) {
+    if (table === 'expenses' && method !== 'delete' && values.loan_id) {
+      const loan = data.loans.find(l => l.id === values.loan_id);
+      const account = (preferences.creditAccounts || []).find(a => a.id === values.payment_account_id && a.type === values.payment_method);
+      if (!loan || !account || loanCreditAccount(data,loan.id) !== account.id ||
+          !loanInMonth(loan,values.date?.slice(0,7)) || Number(values.amount) !== Number(loan.amount) ||
+          data.expenses.some(e => e.id !== id && e.loan_id === loan.id && e.date.slice(0,7) === values.date.slice(0,7)))
+        throw new Error('Choose an available EMI for this month and enter its exact amount.');
+    }
+    if (table === 'loans' && method === 'delete' && data.expenses.some(e => e.loan_id === id))
+      throw new Error('Unlink the recorded EMI expenses before deleting this loan.');
     setBusy(true); dataRevision.current++;
     try {
       const next = await changeData(userId,table,method,values,id);
@@ -142,6 +153,23 @@ function App() {
       const prefs = next.settings.preferences || {};
       await mutate('settings','update',{preferences:{...prefs,
         billSchedules:{...(prefs.billSchedules || {}),[savedBill.id]:{frequency,startMonth}}}});
+    } else if (type === 'loan') {
+      const {loanCreditAccountId,...loanValues} = values;
+      const previousIds = new Set(data.loans.map(l => l.id));
+      if (item) {
+        const linked = data.expenses.filter(e => e.loan_id === item.id);
+        if (linked.length && (Number(loanValues.amount) !== Number(item.amount) ||
+            loanValues.start_date !== item.start_date || loanCreditAccountId !== loanCreditAccount(data,item.id) ||
+            linked.some(e => !loanInMonth(loanValues,e.date.slice(0,7)))))
+          throw new Error('Unlink recorded EMI expenses before changing their schedule or account.');
+      }
+      const next = await mutate('loans',item?'update':'insert',loanValues,item?.id,true);
+      const savedLoan = item || next.loans.find(l => !previousIds.has(l.id));
+      if (!savedLoan) throw new Error('Loan saved. Refresh before editing its account.');
+      setModal({type,item:savedLoan});
+      const prefs = next.settings.preferences || {};
+      await mutate('settings','update',{preferences:{...prefs,
+        loanCreditAccounts:{...(prefs.loanCreditAccounts || {}),[savedLoan.id]:loanCreditAccountId || ''}}});
     } else {
       await mutate(tableFor[type],item?'update':'insert',values,item?.id);
     }
@@ -213,7 +241,7 @@ function App() {
         onConfirm={remove} onCancel={() => setModal({...modal,confirm:false})}/> : <>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :
-        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
+        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} data={data} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
       </>}
     </Modal>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}

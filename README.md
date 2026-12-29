@@ -208,6 +208,14 @@ At tablet width, the sidebar remains visible and recent expenses and category br
 
 [![Tablet overview](docs/screenshots/overview-tablet.png)](docs/screenshots/overview-tablet.png)
 
+## Credit usage and EMIs
+
+Add credit cards, pay-later accounts and credit lines in Purchasing power with their limits and any opening debt. Select the payment method and account when logging an expense. Reports shows monthly usage by account type and individual account, along with current outstanding and available credit.
+
+When adding a loan, select its EMI credit account to count the monthly installment against that limit from the first installment month. If you also log an installment as an expense, select Link EMI and enter the installment amount to avoid counting it twice. Record repayments in the account details to restore available credit.
+
+The tracker models EMIs as monthly charges. If your lender blocks the full purchase amount upfront, this schedule will not match its available limit exactly. Opening debt should exclude installments already counted by the schedule. Balances are calculated from entries you record and do not sync with lenders.
+
 ## Production build
 
 ```sh
