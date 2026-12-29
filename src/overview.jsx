@@ -169,8 +169,7 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
       <section className="panel monthly-cash-summary">
         <div className="panel-heading"><h2>Monthly cash flow</h2><button className="text-button" onClick={() => onAction('income')}>Edit income</button></div>
         <div className="cash-flow-lines">
-          <span>Base salary <b>{money(t.flow.income.base,currency,2)}</b></span>
-          <span>Allowance <b>{money(t.flow.income.allowance,currency,2)}</b></span>
+          <span>Salary <b>{money(t.salary,currency,2)}</b></span>
           <span>Cash / UPI spending <b>− {money(t.flow.cashSpent,currency,2)}</b></span>
           <span>Credit repayments <b>− {money(t.flow.repaid,currency,2)}</b></span>
           <span>Unpaid cash commitments <b>− {money(t.flow.reserved,currency,2)}</b></span>

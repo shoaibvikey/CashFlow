@@ -67,11 +67,12 @@ function App() {
   useEffect(() => {
     if (!loaded || !owner || loadedOwner.current !== owner || loadError || recovery) return;
     const month = currentMonth, key = owner + ':' + month;
-    if (incomeForMonth(data,month).confirmed || prompted.current.has(key)) return;
+    const configured = typeof data.settings.preferences?.worksShifts === 'boolean';
+    if ((configured && incomeForMonth(data,month).confirmed) || prompted.current.has(key)) return;
     prompted.current.add(key);
     try {
-      if (sessionStorage.getItem('cashflow-income-prompt:' + key)) return;
-      sessionStorage.setItem('cashflow-income-prompt:' + key,'1');
+      if (sessionStorage.getItem('cashflow-salary-prompt:' + key)) return;
+      sessionStorage.setItem('cashflow-salary-prompt:' + key,'1');
     } catch { /* The in-memory reminder still works. */ }
     setModal(current => current || {type:'income'});
   },[loaded,owner,data,loadError,recovery,currentMonth]);
@@ -201,6 +202,10 @@ function App() {
       const prefs = next.settings.preferences || {};
       await mutate('settings','update',{preferences:{...prefs,
         loanCreditAccounts:{...(prefs.loanCreditAccounts || {}),[savedLoan.id]:loanCreditAccountId || ''}}});
+    } else if (type === 'settings' && preferences.worksShifts === false && 'salary' in values) {
+      const month = localDate().slice(0,7);
+      await mutate('settings','update',{...values,preferences:{...preferences,
+        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:{base:values.salary,allowance:0,confirmed:true}}}});
     } else {
       await mutate(tableFor[type],item?'update':'insert',values,item?.id);
     }
@@ -275,10 +280,11 @@ function App() {
         <EntryForm type={modal.type} item={modal.item} preset={modal.preset} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} data={data} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
       </>}
     </Modal>}
-    {modal?.type === 'income' && <IncomeCheckIn data={data} onClose={close} busy={busy} onSave={async (record,rates) => {
+    {modal?.type === 'income' && <IncomeCheckIn data={data} onClose={close} busy={busy} onSave={async (salary,worksShifts) => {
       const month = localDate().slice(0,7);
-      await mutate('settings','update',{preferences:{...preferences,shiftRates:rates,
-        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:record}}});
+      const {shiftRates, ...savedPreferences} = preferences;
+      await mutate('settings','update',{...(worksShifts ? {} : {salary}),preferences:{...savedPreferences,worksShifts,
+        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:{base:salary,allowance:0,confirmed:true}}}});
     }}/>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}
     <StatusPopup notice={notice} onClose={() => setNotice(null)}/>

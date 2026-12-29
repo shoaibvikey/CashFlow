@@ -234,7 +234,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
       <p className="form-hint">The account is suggested when you log each installment. Credit usage changes when the payment is logged.</p>
     </>}
     {type === 'settings' && <>
-      <label>Default base salary<input name="salary" type="number" min="0" step="0.01" required defaultValue={settings.salary}/></label>
+      {preferences.worksShifts !== true && <label>Fixed monthly salary<input name="salary" type="number" min="0" max="999999999999" step="0.01" required defaultValue={settings.salary}/></label>}
       <p className="form-hint">The daily spending limit is calculated from income, savings, commitments and spending.</p>
       <label>Currency<select name="currency" defaultValue={settings.currency}>{['INR','USD','EUR','GBP','AED'].map(c => <option key={c}>{c}</option>)}</select></label>
       <p className="form-hint">Changing currency changes the display unit for all amounts. It does not convert values.</p>

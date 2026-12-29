@@ -218,7 +218,7 @@ The tracker models EMIs as monthly charges. If your lender blocks the full purch
 
 ## Monthly income and payments
 
-Confirm your base salary, shift and allowance each month in the income prompt or Budget. Optional shift defaults suggest the allowance for morning, afternoon and night shifts. The confirmed amount is used in that month's calculations.
+In the salary prompt, choose whether you work shifts. Shift workers enter the total salary received each month. Other workers set a fixed monthly salary once. You can change this choice from the salary settings in Budget.
 
 Overview, Budget and Fixed bills show monthly payment reminders. Use Log payment to record a bill, EMI or borrowing repayment and choose its actual payment method. You can also link an expense to a fixed payment in the expense form. A linked payment marks the reminder paid.
 

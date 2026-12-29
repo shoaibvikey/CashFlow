@@ -369,8 +369,7 @@ export function Budget({ data, onAction, saveSettings, busy }) {
     <section className="panel income"><div className="panel-heading"><div><h2>Monthly income</h2></div><CircleDollarSign size={22}/></div>
       <strong className="budget-income">{money(t.salary,currency)}</strong>
       <div className="cash-flow-lines">
-        <span>Base salary <b>{money(t.flow.income.base,currency,2)}</b></span>
-        <span>Allowance <b>{money(t.flow.income.allowance,currency,2)}</b></span>
+        <span>Salary <b>{money(t.salary,currency,2)}</b></span>
         <span>Cash / UPI spending <b>− {money(t.flow.cashSpent,currency,2)}</b></span>
         <span>Credit repayments <b>− {money(t.flow.repaid,currency,2)}</b></span>
         <span>Unpaid cash commitments <b>− {money(t.flow.reserved,currency,2)}</b></span>

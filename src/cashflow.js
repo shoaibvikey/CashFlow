@@ -6,9 +6,11 @@ export function incomeForMonth(data, month) {
   const prefs = data.settings?.preferences || {};
   const record = prefs.monthlyIncome?.[month];
   const previous = Object.keys(prefs.monthlyIncome || {}).filter(m => m < month).sort().at(-1);
-  const base = Math.max(0,Number(record?.base ?? prefs.monthlyIncome?.[previous]?.base ?? data.settings?.salary) || 0);
+  const fallback = prefs.worksShifts === false ? data.settings?.salary :
+    prefs.worksShifts === true ? 0 : prefs.monthlyIncome?.[previous]?.base ?? data.settings?.salary;
+  const base = Math.max(0,Number(record?.base ?? fallback) || 0);
   const allowance = Math.max(0,Number(record?.allowance) || 0);
-  return {base,allowance,shift:record?.shift || '',confirmed:!!record?.confirmed,total:base+allowance};
+  return {base,allowance,confirmed:!!record?.confirmed || prefs.worksShifts === false,total:base+allowance};
 }
 export function referenceMatches(expense, obligation) {
   return (expense.ref_type === obligation.type && expense.ref_id === obligation.id && expense.ref_month === obligation.month) ||

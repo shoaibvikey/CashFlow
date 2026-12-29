@@ -49,3 +49,14 @@ assert.equal(creditUsage(data,'2026-02','2026-02-28')[0].emi,300);
 assert.equal(creditSummary(data,'2026-01-31')[0].balance,500);
 assert.ok(spendingLimitForDay(data,'2026-02-07') > 0);
 console.log('Payment, monthly income and cash flow tests passed');
+
+const shiftWorker = {settings:{salary:9000,preferences:{worksShifts:true,
+  monthlyIncome:{'2026-02':{base:12000,allowance:0,confirmed:true}}}}};
+assert.equal(incomeForMonth(shiftWorker,'2026-02').total,12000);
+assert.equal(incomeForMonth(shiftWorker,'2026-03').total,0);
+assert.equal(incomeForMonth(shiftWorker,'2026-03').confirmed,false);
+const fixedWorker = {settings:{salary:9000,preferences:{worksShifts:false,
+  monthlyIncome:{'2026-02':{base:9000,allowance:0,confirmed:true}}}}};
+assert.equal(incomeForMonth(fixedWorker,'2026-03').total,9000);
+assert.equal(incomeForMonth(fixedWorker,'2026-03').confirmed,true);
+console.log('Salary schedule tests passed');
