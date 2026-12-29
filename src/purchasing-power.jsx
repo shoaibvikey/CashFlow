@@ -40,7 +40,8 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     persist({creditRepayments:[...repayments,{id:id(),accountId:selected.id,amount,date}]},{type:'detail',accountId:selected.id});
   }
   const linked = selected && (data.expenses.some(e => e.payment_account_id === selected.id) ||
-    repayments.some(r => r.accountId === selected.id) || data.loans.some(l => loanCreditAccount(data,l.id) === selected.id));
+    repayments.some(r => r.accountId === selected.id) || data.loans.some(l => loanCreditAccount(data,l.id) === selected.id) ||
+    data.bills.some(b => prefs.billCreditAccounts?.[b.id] === selected.id));
   return <>
     <div className="page-heading"><h1>Purchasing power</h1>
       <button className="primary" onClick={() => open('account')}><Plus size={18}/> Add account</button></div>
@@ -77,7 +78,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
       {modal.type === 'detail' && selected && <>
         <div className="daily-total"><small>Available credit</small><strong>{cash(selected.available)}</strong></div>
         <div className="credit-details"><p>Limit <b>{cash(selected.limit)}</b></p><p>Outstanding <b>{cash(selected.balance)}</b></p>
-          <p>Linked spending <b>{cash(selected.spent)}</b></p><p>Scheduled EMIs <b>{cash(selected.emi)}</b></p>
+          <p>Linked spending <b>{cash(selected.spent)}</b></p><p>Logged EMIs <b>{cash(selected.emi)}</b></p>
           <p>Repaid <b>{cash(selected.paid)}</b></p></div>
         {selected.balance > Number(selected.limit) && <p className="form-error">Outstanding exceeds the credit limit by {cash(selected.balance-Number(selected.limit))}.</p>}
         <div className="modal-actions"><button className="secondary" onClick={() => open('account',selected.id)}>Edit account</button>

@@ -1,55 +1,51 @@
 import assert from 'node:assert/strict';
-import { creditSummary, decodeExpense, encodeExpense } from '../src/payments.js';
+import { creditSummary, creditUsage, decodeExpense, encodeExpense } from '../src/payments.js';
+import { incomeForMonth, monthlyCashFlow, monthlyObligations } from '../src/cashflow.js';
+import { spendingLimitForDay } from '../src/budget-calculations.js';
 
-for (const method of ['cash','upi','credit','later']) {
-  const account = ['credit','later'].includes(method) ? 'account-123' : '';
-  const saved = encodeExpense({amount:125,note:'Lunch',payment_method:method,payment_account_id:account});
-  const restored = decodeExpense(saved);
+for (const method of ['cash','upi','credit','later','line']) {
+  const account = ['credit','later','line'].includes(method) ? 'account-123' : '';
+  const restored = decodeExpense(encodeExpense({amount:125,note:'Lunch',payment_method:method,payment_account_id:account,
+    ref_type:'bill',ref_id:'bill-1',ref_month:'2026-02'}));
   assert.equal(restored.note,'Lunch');
   assert.equal(restored.payment_method,method);
   assert.equal(restored.payment_account_id,account);
+  assert.equal(restored.ref_id,'bill-1');
 }
 assert.equal(decodeExpense({note:'Existing note'}).note,'Existing note');
 assert.throws(() => encodeExpense({payment_method:'credit',payment_account_id:'bad:account'}));
 assert.throws(() => encodeExpense({payment_method:'cash',note:'x'.repeat(240)}));
-const [account] = creditSummary({
-  settings:{preferences:{creditAccounts:[{id:'card',type:'credit',limit:10000,openingBalance:500}],
-    creditRepayments:[{accountId:'card',amount:200,date:'2020-01-01'}]}},
-  expenses:[{payment_method:'credit',payment_account_id:'card',amount:1500,date:'2020-01-01'},
-    {payment_method:'upi',amount:100}]
-});
-assert.equal(account.balance,1800);
-assert.equal(account.available,8200);
-console.log('Payment tests passed');
-
-for (const method of ['credit','later','line']) {
-  const restored = decodeExpense(encodeExpense({amount:100,note:'EMI',payment_method:method,payment_account_id:'acct',loan_id:'loan'}));
-  assert.equal(restored.loan_id,'loan');
-}
-const fixture = {
-  settings:{preferences:{
+const data = {
+  settings:{salary:10000,preferences:{
+    monthlyIncome:{'2026-02':{base:10000,allowance:2000,shift:'night',confirmed:true}},
     creditAccounts:[{id:'card',type:'credit',limit:10000,openingBalance:500},
-      {id:'later',type:'later',limit:5000,openingBalance:0},{id:'line',type:'line',limit:8000,openingBalance:0}],
-    loanCreditAccounts:{loan:'card'}, creditRepayments:[{accountId:'card',amount:200,date:'2026-02-15'}]
+      {id:'later',type:'later',limit:5000},{id:'line',type:'line',limit:8000}],
+    loanCreditAccounts:{loan:'card'}, billCreditAccounts:{'bill-2':'later'},
+    creditRepayments:[{accountId:'card',amount:200,date:'2026-02-15'}],
+    borrowings:[{id:'borrow',name:'Friend',amount:100,month:'2026-02'}]
   }},
+  bills:[{id:'bill-1',name:'Rent',amount:1000},{id:'bill-2',name:'Internet',amount:400}],
   loans:[{id:'loan',amount:300,installments:3,start_date:'2026-01-01'}],
-  expenses:[{payment_method:'credit',payment_account_id:'card',amount:100,date:'2026-02-01'},
-    {payment_method:'credit',payment_account_id:'card',loan_id:'loan',amount:300,date:'2026-02-02'},
-    {payment_method:'later',payment_account_id:'later',amount:450,date:'2026-02-03'},
-    {payment_method:'line',payment_account_id:'line',amount:600,date:'2026-02-04'},
-    {payment_method:'credit',payment_account_id:'card',amount:999,date:'2026-04-01'}]
+  expenses:[
+    {id:'e1',payment_method:'credit',payment_account_id:'card',amount:100,date:'2026-02-01'},
+    {id:'e2',payment_method:'credit',payment_account_id:'card',ref_type:'loan',ref_id:'loan',ref_month:'2026-02',amount:300,date:'2026-02-02'},
+    {id:'e3',payment_method:'later',payment_account_id:'later',ref_type:'bill',ref_id:'bill-2',ref_month:'2026-02',amount:400,date:'2026-02-03'},
+    {id:'e4',payment_method:'line',payment_account_id:'line',amount:600,date:'2026-02-04'},
+    {id:'e5',payment_method:'upi',amount:1000,ref_type:'bill',ref_id:'bill-1',ref_month:'2026-02',date:'2026-02-05'},
+    {id:'e6',payment_method:'cash',amount:500,date:'2026-02-06'}
+  ]
 };
-const summary = creditSummary(fixture,'2026-02-28');
-assert.equal(summary[0].balance,1000);
-assert.equal(summary[0].available,9000);
-assert.equal(summary[0].emi,600);
-assert.equal(summary[1].balance,450);
-assert.equal(summary[2].balance,600);
-const {creditUsage} = await import('../src/payments.js');
-const usage = creditUsage(fixture,'2026-02','2026-02-28');
-assert.equal(usage[0].used,400);
-assert.equal(usage[0].spending,100);
-assert.equal(usage[0].emi,300);
-assert.equal(creditSummary(fixture,'2026-05-01')[0].emi,900);
-assert.equal(creditUsage(fixture,'2026-01','2025-12-31')[0].used,0);
-console.log('Credit and EMI tracking tests passed');
+assert.equal(incomeForMonth(data,'2026-02').total,12000);
+assert.equal(incomeForMonth(data,'2026-03').total,10000);
+assert.equal(monthlyObligations(data,'2026-02').filter(o => o.paid).length,3);
+const flow = monthlyCashFlow(data,'2026-02');
+assert.equal(flow.cashSpent,1500);
+assert.equal(flow.repaid,200);
+assert.equal(flow.reserved,100);
+assert.equal(flow.afterFixed,10200);
+assert.equal(creditSummary(data,'2026-02-28')[0].balance,700);
+assert.equal(creditSummary(data,'2026-02-28')[0].available,9300);
+assert.equal(creditUsage(data,'2026-02','2026-02-28')[0].emi,300);
+assert.equal(creditSummary(data,'2026-01-31')[0].balance,500);
+assert.ok(spendingLimitForDay(data,'2026-02-07') > 0);
+console.log('Payment, monthly income and cash flow tests passed');

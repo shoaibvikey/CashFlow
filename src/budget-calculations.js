@@ -1,3 +1,5 @@
+import { monthlyCashFlow } from './cashflow.js';
+
 export function validBorrowings(data) {
   const rows = data.settings?.preferences?.borrowings;
   return (Array.isArray(rows) ? rows : []).filter(b =>
@@ -9,12 +11,12 @@ export function borrowingsForMonth(data, month) {
   return validBorrowings(data).filter(b => b.month === month);
 }
 
-export function spendingLimitForDay(data, date, fixedForMonth) {
+export function spendingLimitForDay(data, date, existingFlow) {
   const month = date.slice(0,7);
   const [year, m, day] = date.split('-').map(Number);
   const daysInMonth = new Date(year,m,0).getDate();
-  const earlierSpending = data.expenses.reduce((total,e) =>
-    e.date.startsWith(month) && e.date < date ? total + Number(e.amount || 0) : total,0);
-  const income = Number(data.settings.salary || 0);
-  return Math.max(0, (income * .8 - fixedForMonth - earlierSpending) / Math.max(1,daysInMonth - day + 1));
+  const flow = existingFlow || monthlyCashFlow(data,month);
+  const earlierSpending = flow.cashExpenses.filter(e => e.date < date).reduce((n,e) => n+Number(e.amount),0);
+  const earlierRepayments = flow.repayments.filter(r => r.date < date).reduce((n,r) => n+Number(r.amount),0);
+  return Math.max(0, (flow.income.total * .8 - flow.reserved - flow.legacyPaid - earlierSpending - earlierRepayments) / Math.max(1,daysInMonth - day + 1));
 }

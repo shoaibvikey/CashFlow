@@ -4,6 +4,7 @@ import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap,
 import { dateOffset, displayDate, localDate, palette } from './data';
 import { billSchedule, frequencies } from './schedules';
 import { isCreditMethod, paymentLabel, paymentMethods, loanCreditAccount, loanInMonth } from './payments';
+import { monthlyObligations } from './cashflow';
 
 export function Brand() {
   return <div className="brand"><span className="brand-mark">
@@ -96,11 +97,12 @@ export function ExpenseDateField({ value, onChange }) {
     </div>
   </fieldset>;
 }
-export function PaymentFields({ preferences = {}, value, onChange, data, date, expenseId }) {
+export function PaymentFields({ preferences = {}, value, onChange, data, date, expenseId, hideLoanLink = false }) {
   const accounts = (preferences.creditAccounts || []).filter(a => a.type === value.method);
   const loans = data && value.accountId ? data.loans.filter(l =>
     loanCreditAccount(data,l.id) === value.accountId && loanInMonth(l,date?.slice(0,7)) &&
-    !data.expenses.some(e => e.id !== expenseId && e.loan_id === l.id && e.date.slice(0,7) === date.slice(0,7))) : [];
+    !data.expenses.some(e => e.id !== expenseId && ((e.loan_id === l.id && e.date.slice(0,7) === date.slice(0,7)) ||
+      (e.ref_type === 'loan' && e.ref_id === l.id && e.ref_month === date.slice(0,7))))) : [];
   return <div className="payment-fields">
     <label>Paid with<select name="payment_method" value={value.method} required
       onChange={e => {
@@ -118,21 +120,26 @@ export function PaymentFields({ preferences = {}, value, onChange, data, date, e
       </select>
       {!accounts.length && <small className="form-hint">Add an account in Purchasing power to track its balance.</small>}
     </label>}
-    {isCreditMethod(value.method) && value.accountId && !!loans.length && <label>Link EMI <small className="optional">(optional)</small>
+    {!hideLoanLink && isCreditMethod(value.method) && value.accountId && !!loans.length && <label>Link EMI <small className="optional">(optional)</small>
       <select name="loan_id" value={loans.some(l => l.id === value.loanId) ? value.loanId : ''} onChange={e => onChange({...value,loanId:e.target.value})}>
         <option value="">Regular expense</option>
         {loans.map(l => <option key={l.id} value={l.id}>{l.name} · {l.amount}</option>)}
-      </select><small className="form-hint">Linked installments are already counted in credit usage.</small>
+      </select><small className="form-hint">Link this payment to the scheduled installment.</small>
     </label>}
     {!isCreditMethod(value.method) && <input type="hidden" name="payment_account_id" value=""/>}
   </div>;
 }
-export function EntryForm({ type, item, categories, settings, date, preferences = {}, expenses = [], data, onSave, onCancel, onDelete, busy }) {
+export function EntryForm({ type, item, preset, categories, settings, date, preferences = {}, expenses = [], data, onSave, onCancel, onDelete, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
   const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
-  const [payment,setPayment] = useState({method:item ? item.payment_method || '' : 'upi',accountId:item?.payment_account_id || '',loanId:item?.loan_id || ''});
+  const [payment,setPayment] = useState({method:item ? item.payment_method || '' : preset?.account?.type || 'upi',
+    accountId:item?.payment_account_id || preset?.account?.id || '',loanId:item?.loan_id || ''});
+  const [reference,setReference] = useState(item?.ref_type ? {type:item.ref_type,id:item.ref_id,month:item.ref_month} : preset || null);
   const [expenseDate,setExpenseDate] = useState(item?.date || date || localDate());
+  const [expenseAmount,setExpenseAmount] = useState(String(item?.amount || preset?.amount || ''));
+  const obligations = type === 'expense' && data && /^\d{4}-\d{2}/.test(expenseDate)
+    ? monthlyObligations(data,expenseDate.slice(0,7)).filter(o => !o.paid || (item && o.expense?.id === item.id)) : [];
   const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
   const suggested = [...active].sort((a,b) => {
     const rank = c => {
@@ -158,6 +165,9 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
         loanCreditAccount(data,l.id) === payment.accountId && loanInMonth(l,expenseDate.slice(0,7))) ? payment.loanId : '';
       const loan = data?.loans.find(l => l.id === values.loan_id);
       if (loan && Number(values.amount) !== Number(loan.amount)) {setError('Enter the monthly EMI amount to link this installment.'); return;}
+      if (reference) {
+        values.ref_type = reference.type; values.ref_id = reference.id; values.ref_month = reference.month;
+      }
     }
     if ('name' in values && !values.name) { setError('Enter a name.'); return; }
     setError('');
@@ -165,7 +175,23 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
   }
   return <form onSubmit={submit} className="entry-form">
     {type === 'expense' && <>
-      <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>
+      <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} placeholder="0.00"/></label>
+      {(obligations.length > 0 || reference) && <label>Fixed payment <small className="optional">(optional)</small>
+        <select value={reference ? reference.type + ':' + reference.id + ':' + reference.month : ''}
+          onChange={e => {
+            const row = obligations.find(o => o.type + ':' + o.id + ':' + o.month === e.target.value);
+            setReference(row || null);
+            if (row) {
+              setExpenseAmount(String(row.amount));
+              if (row.account) setPayment({method:row.account.type,accountId:row.account.id,loanId:''});
+              else setPayment({method:'upi',accountId:'',loanId:''});
+            }
+          }}>
+          <option value="">Regular expense</option>
+          {reference && !obligations.some(o => o.type === reference.type && o.id === reference.id && o.month === reference.month) &&
+            <option value={reference.type + ':' + reference.id + ':' + reference.month}>Linked payment · {reference.month}</option>}
+          {obligations.map(o => <option key={o.type + o.id} value={o.type + ':' + o.id + ':' + o.month}>{o.name} · {money(o.amount,settings.currency,2)}</option>)}
+        </select></label>}
       {!!suggested.length && <div className="category-suggestions"><span>Favorites & recent</span><div>{suggested.map(c =>
         <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
       <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
@@ -179,8 +205,8 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
       <ExpenseDateField value={expenseDate} onChange={setExpenseDate}/>
-      <PaymentFields preferences={preferences} value={payment} onChange={setPayment} data={data} date={expenseDate} expenseId={item?.id}/>
-      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={160} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
+      <PaymentFields preferences={preferences} value={payment} onChange={setPayment} data={data} date={expenseDate} expenseId={item?.id} hideLoanLink={!!reference}/>
+      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={100} defaultValue={item?.note || preset?.name || ''} placeholder="What was this for?"/></label>
     </>}
     {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}
     {type === 'bill' && <>
@@ -190,7 +216,12 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
       <label>First billing month<input type="month" name="startMonth" required
         defaultValue={billSchedule(item || {},settings).startMonth || localDate().slice(0,7)}/></label>
       <label><span>Due day <small className="optional">(optional)</small></span>
-      <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label></>}
+      <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>
+      <label>Expected credit account <small className="optional">(optional)</small>
+        <select name="billCreditAccountId" defaultValue={preferences.billCreditAccounts?.[item?.id] || ''}>
+          <option value="">Cash / UPI</option>
+          {(preferences.creditAccounts || []).map(a => <option key={a.id} value={a.id}>{a.name} · {paymentLabel(a.type)}</option>)}
+        </select></label></>}
     {type === 'loan' && <>
       <label>Total installments<input name="installments" type="number" min="1" max="1200" step="1" required defaultValue={item?.installments || ''}/></label>
       <label>First installment month<input name="start_date" type="month" required defaultValue={item?.start_date?.slice(0,7) || localDate().slice(0,7)}/></label>
@@ -200,10 +231,10 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
           {(preferences.creditAccounts || []).map(a => <option key={a.id} value={a.id}>{a.name} · {paymentLabel(a.type)}</option>)}
         </select>
       </label>
-      <p className="form-hint">Linked EMIs count against the account from the first installment month, including past months. Avoid including those installments in the opening balance.</p>
+      <p className="form-hint">The account is suggested when you log each installment. Credit usage changes when the payment is logged.</p>
     </>}
     {type === 'settings' && <>
-      <label>Monthly income<input name="salary" type="number" min="0" step="0.01" required defaultValue={settings.salary}/></label>
+      <label>Default base salary<input name="salary" type="number" min="0" step="0.01" required defaultValue={settings.salary}/></label>
       <p className="form-hint">The daily spending limit is calculated from income, savings, commitments and spending.</p>
       <label>Currency<select name="currency" defaultValue={settings.currency}>{['INR','USD','EUR','GBP','AED'].map(c => <option key={c}>{c}</option>)}</select></label>
       <p className="form-hint">Changing currency changes the display unit for all amounts. It does not convert values.</p>

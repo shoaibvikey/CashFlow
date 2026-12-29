@@ -3,13 +3,15 @@ import { HandCoins, Plus } from 'lucide-react';
 import { ConfirmAction, Empty, Modal, money } from './components';
 import { id, localDate, monthLabel } from './data';
 import { validBorrowings } from './budget-calculations';
+import { referenceMatches } from './cashflow';
 
 export function Borrowings({ data, saveSettings, busy }) {
   const currentMonth = localDate().slice(0,7);
   const [editing,setEditing] = useState(null), [confirm,setConfirm] = useState(false), [error,setError] = useState('');
   const preferences = data.settings.preferences || {};
   const all = Array.isArray(preferences.borrowings) ? preferences.borrowings : [];
-  const rows = [...validBorrowings(data)].sort((a,b) => a.month.localeCompare(b.month));
+  const linked = b => data.expenses.some(e => referenceMatches(e,{type:'borrow',id:b.id,month:b.month}));
+  const rows = [...validBorrowings(data)].map(b => ({...b,paid:b.paid || linked(b)})).sort((a,b) => a.month.localeCompare(b.month));
   const groups = [
     ['Due this month', rows.filter(b => b.month === currentMonth && !b.paid)],
     ['Upcoming', rows.filter(b => b.month > currentMonth && !b.paid)],
@@ -30,6 +32,9 @@ export function Borrowings({ data, saveSettings, busy }) {
         !monthPattern.test(borrowedMonth) || !monthPattern.test(month) || month < borrowedMonth) {
       setError('Enter a lender, a positive amount and a repayment month on or after the borrowing month.'); return;
     }
+    if (editing.id && linked(editing) && (amount !== Number(editing.amount) || month !== editing.month)) {
+      setError('Unlink the recorded payment before changing its amount or month.'); return;
+    }
     const row = {id:editing.id || id(), name, amount, borrowedMonth, month, paid:form.get('paid') === 'paid'};
     persist(editing.id ? all.map(b => b.id === editing.id ? row : b) : [...all,row]);
   }
@@ -45,12 +50,13 @@ export function Borrowings({ data, saveSettings, busy }) {
           {b.paid ? 'Repaid' : b.month < currentMonth ? 'Overdue' : 'Due'} {monthLabel(b.month)}
         </small></div>
         <b>{money(b.amount,data.settings.currency,2)}</b>
-        <button className="text-button" onClick={() => {setEditing(b);setError('');}} aria-label={'Edit borrowing from ' + b.name}>Edit</button>
+        <button className="text-button" onClick={() => {setEditing(all.find(row => row.id === b.id) || b);setError('');}} aria-label={'Edit borrowing from ' + b.name}>Edit</button>
       </div>)}
     </div>) : <Empty title="No borrowings">Add borrowed money and its repayment month.</Empty>}
     {editing && <Modal title={editing.id?'Edit borrowing':'Add borrowing'} onClose={close}>
       {confirm ? <ConfirmAction message="Remove this borrowing?" busy={busy} confirmLabel="Confirm removal"
-        onConfirm={() => persist(all.filter(b => b.id !== editing.id))} onCancel={() => setConfirm(false)}/> : <>
+        onConfirm={() => linked(editing) ? (setConfirm(false),setError('Unlink the recorded payment before removing this borrowing.')) :
+          persist(all.filter(b => b.id !== editing.id))} onCancel={() => setConfirm(false)}/> : <>
       <form className="entry-form" onSubmit={submit}>
         <label>Borrowed from<input name="name" required maxLength={100} defaultValue={editing.name || ''} placeholder="Lender name"/></label>
         <label>Amount borrowed<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={editing.amount || ''} placeholder="0.00"/></label>

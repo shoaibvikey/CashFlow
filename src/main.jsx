@@ -10,6 +10,9 @@ import { Profile } from './personal';
 import { Challenges } from './challenges';
 import { PurchasingPower } from './purchasing-power';
 import { loanCreditAccount, loanInMonth } from './payments';
+import { monthlyObligations, incomeForMonth } from './cashflow';
+import { IncomeCheckIn } from './monthly-workflow';
+import { localDate } from './data';
 import { PageSkeleton, SkeletonShell } from './skeleton';
 import './install';
 import './style.css';
@@ -44,7 +47,9 @@ function App() {
   const [page,setPage] = useState('Overview'), [data,setData] = useState(emptyData);
   const [loaded,setLoaded] = useState(false), [loadError,setLoadError] = useState(''), [reload,setReload] = useState(0);
   const [authCheck,setAuthCheck] = useState(0);
+  const [currentMonth,setCurrentMonth] = useState(() => localDate().slice(0,7));
   const verifiedKey = useRef(null), loadedOwner = useRef(null), dataRevision = useRef(0);
+  const prompted = useRef(new Set());
   const [modal,setModal] = useState(null), [busy,setBusy] = useState(false);
   const [account,setAccount] = useState(false), [notice,setNotice] = useState(null);
   const notify = useCallback((message,kind='success') => setNotice(message ? {message,kind} : null), []);
@@ -53,6 +58,23 @@ function App() {
   const sessionKey = assuranceKey(session);
   const owner = demo ? 'demo' : userId;
   const preferences = data.settings?.preferences || {};
+  useEffect(() => {
+    const refreshMonth = () => setCurrentMonth(localDate().slice(0,7));
+    const timer = setInterval(refreshMonth,60000);
+    document.addEventListener('visibilitychange',refreshMonth);
+    return () => {clearInterval(timer);document.removeEventListener('visibilitychange',refreshMonth);};
+  },[]);
+  useEffect(() => {
+    if (!loaded || !owner || loadedOwner.current !== owner || loadError || recovery) return;
+    const month = currentMonth, key = owner + ':' + month;
+    if (incomeForMonth(data,month).confirmed || prompted.current.has(key)) return;
+    prompted.current.add(key);
+    try {
+      if (sessionStorage.getItem('cashflow-income-prompt:' + key)) return;
+      sessionStorage.setItem('cashflow-income-prompt:' + key,'1');
+    } catch { /* The in-memory reminder still works. */ }
+    setModal(current => current || {type:'income'});
+  },[loaded,owner,data,loadError,recovery,currentMonth]);
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = preferences.theme === 'dark' ? 'dark' : 'light';
@@ -118,18 +140,26 @@ function App() {
   },[notice]);
   const close = useCallback(() => { if (!busy) setModal(null); },[busy]);
   function navigate(next) { notify(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
-  function action(type,item = null,date = null) { notify(''); setModal({type,item,date}); setAccount(false); }
+  function action(type,item = null,date = null,preset = null) { notify(''); setModal({type,item,date,preset}); setAccount(false); }
   async function mutate(table,method,values,id, silent = false) {
+    if (table === 'expenses' && method !== 'delete' && values.ref_type) {
+      const obligation = monthlyObligations(data,values.ref_month).find(o => o.type === values.ref_type && o.id === values.ref_id);
+      if (!obligation || Number(values.amount) !== obligation.amount ||
+          (obligation.paid && (!obligation.expense || obligation.expense.id !== id)))
+        throw new Error('This payment is already recorded or its amount has changed.');
+    }
     if (table === 'expenses' && method !== 'delete' && values.loan_id) {
       const loan = data.loans.find(l => l.id === values.loan_id);
       const account = (preferences.creditAccounts || []).find(a => a.id === values.payment_account_id && a.type === values.payment_method);
       if (!loan || !account || loanCreditAccount(data,loan.id) !== account.id ||
           !loanInMonth(loan,values.date?.slice(0,7)) || Number(values.amount) !== Number(loan.amount) ||
-          data.expenses.some(e => e.id !== id && e.loan_id === loan.id && e.date.slice(0,7) === values.date.slice(0,7)))
+          data.expenses.some(e => e.id !== id && ((e.loan_id === loan.id && e.date.slice(0,7) === values.date.slice(0,7)) ||
+            (e.ref_type === 'loan' && e.ref_id === loan.id && e.ref_month === values.date.slice(0,7)))))
         throw new Error('Choose an available EMI for this month and enter its exact amount.');
     }
-    if (table === 'loans' && method === 'delete' && data.expenses.some(e => e.loan_id === id))
-      throw new Error('Unlink the recorded EMI expenses before deleting this loan.');
+    if (['loans','bills'].includes(table) && method === 'delete' && data.expenses.some(e =>
+      (table === 'loans' && e.loan_id === id) || (e.ref_type === (table === 'loans' ? 'loan' : 'bill') && e.ref_id === id)))
+      throw new Error('Unlink the recorded payments before deleting this item.');
     setBusy(true); dataRevision.current++;
     try {
       const next = await changeData(userId,table,method,values,id);
@@ -143,7 +173,7 @@ function App() {
   async function save(values) {
     const {type,item} = modal;
     if (type === 'bill') {
-      const {frequency,startMonth,...billValues} = values;
+      const {frequency,startMonth,billCreditAccountId,...billValues} = values;
       const previousIds = new Set(data.bills.map(b => b.id));
       const next = await mutate('bills',item?'update':'insert',billValues,item?.id,true);
       const savedBill = item || next.bills.find(b => !previousIds.has(b.id));
@@ -152,15 +182,16 @@ function App() {
       setModal({type,item:savedBill});
       const prefs = next.settings.preferences || {};
       await mutate('settings','update',{preferences:{...prefs,
-        billSchedules:{...(prefs.billSchedules || {}),[savedBill.id]:{frequency,startMonth}}}});
+        billSchedules:{...(prefs.billSchedules || {}),[savedBill.id]:{frequency,startMonth}},
+        billCreditAccounts:{...(prefs.billCreditAccounts || {}),[savedBill.id]:billCreditAccountId || ''}}});
     } else if (type === 'loan') {
       const {loanCreditAccountId,...loanValues} = values;
       const previousIds = new Set(data.loans.map(l => l.id));
       if (item) {
-        const linked = data.expenses.filter(e => e.loan_id === item.id);
+        const linked = data.expenses.filter(e => e.loan_id === item.id || (e.ref_type === 'loan' && e.ref_id === item.id));
         if (linked.length && (Number(loanValues.amount) !== Number(item.amount) ||
             loanValues.start_date !== item.start_date || loanCreditAccountId !== loanCreditAccount(data,item.id) ||
-            linked.some(e => !loanInMonth(loanValues,e.date.slice(0,7)))))
+            linked.some(e => !loanInMonth(loanValues,e.ref_month || e.date.slice(0,7)))))
           throw new Error('Unlink recorded EMI expenses before changing their schedule or account.');
       }
       const next = await mutate('loans',item?'update':'insert',loanValues,item?.id,true);
@@ -241,9 +272,14 @@ function App() {
         onConfirm={remove} onCancel={() => setModal({...modal,confirm:false})}/> : <>
       {modal.type === 'expense' && !data.categories.some(c => !c.archived) ?
         <div className="empty"><strong>Add a category first</strong><p>Expenses are organized by category.</p><button className="primary" onClick={() => action('categories')}><Plus size={16}/> Manage categories</button></div> :
-        <EntryForm type={modal.type} item={modal.item} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} data={data} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
+        <EntryForm type={modal.type} item={modal.item} preset={modal.preset} categories={data.categories} settings={data.settings} date={modal.date} preferences={preferences} expenses={data.expenses} data={data} onSave={save} onCancel={close} onDelete={modal.item ? () => setModal({...modal,confirm:true}) : undefined} busy={busy}/>}
       </>}
     </Modal>}
+    {modal?.type === 'income' && <IncomeCheckIn data={data} onClose={close} busy={busy} onSave={async (record,rates) => {
+      const month = localDate().slice(0,7);
+      await mutate('settings','update',{preferences:{...preferences,shiftRates:rates,
+        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:record}}});
+    }}/>}
     {modal?.type === 'mfa' && <MfaSettings onClose={close}/>}
     <StatusPopup notice={notice} onClose={() => setNotice(null)}/>
   </div>;

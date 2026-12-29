@@ -11,18 +11,24 @@ const prefix = /^\[CFPAY:(cash|upi|credit|later|line)(?::([a-zA-Z0-9-]{1,64})(?:
 export function decodeExpense(row) {
   const note = row.note || '';
   const match = note.match(prefix);
-  return match ? {...row,note:note.slice(match[0].length),payment_method:match[1],payment_account_id:match[2] || '',loan_id:match[3] || ''} :
-    {...row,payment_method:'',payment_account_id:'',loan_id:''};
+  const rest = match ? note.slice(match[0].length) : note;
+  const ref = rest.match(/^\[CFREF:(bill|loan|borrow):([a-zA-Z0-9-]{1,64}):(\d{4}-(?:0[1-9]|1[0-2]))\] ?/);
+  return {...row,note:ref ? rest.slice(ref[0].length) : rest,payment_method:match?.[1] || '',
+    payment_account_id:match?.[2] || '',loan_id:match?.[3] || '',
+    ref_type:ref?.[1] || '',ref_id:ref?.[2] || '',ref_month:ref?.[3] || ''};
 }
 export function encodeExpense(values) {
   if (!('payment_method' in values)) return values;
-  const {payment_method, payment_account_id, loan_id, ...row} = values;
+  const {payment_method, payment_account_id, loan_id, ref_type, ref_id, ref_month, ...row} = values;
   if (!paymentMethods.some(([key]) => key === payment_method)) throw new Error('Choose a payment method.');
   const account = isCreditMethod(payment_method) ? String(payment_account_id || '') : '';
   const loan = account ? String(loan_id || '') : '';
   if ((account && !/^[a-zA-Z0-9-]{1,64}$/.test(account)) || (loan && !/^[a-zA-Z0-9-]{1,64}$/.test(loan)))
     throw new Error('Invalid credit account or EMI.');
-  const note = '[CFPAY:' + payment_method + (account ? ':' + account : '') + (loan ? ':' + loan : '') + '] ' + (row.note || '');
+  if (ref_type && (!['bill','loan','borrow'].includes(ref_type) || !/^[a-zA-Z0-9-]{1,64}$/.test(ref_id || '') ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(ref_month || ''))) throw new Error('Invalid payment reference.');
+  const ref = ref_type ? '[CFREF:' + ref_type + ':' + ref_id + ':' + ref_month + '] ' : '';
+  const note = '[CFPAY:' + payment_method + (account ? ':' + account : '') + (loan ? ':' + loan : '') + '] ' + ref + (row.note || '');
   if (note.length > 240) throw new Error('Shorten the note to save this payment method.');
   return {...row,note};
 }
@@ -35,32 +41,22 @@ export function loanInMonth(loan, month) {
   const elapsed = monthIndex(month) - monthIndex(first);
   return elapsed >= 0 && elapsed < Number(loan.installments);
 }
-export function scheduledCreditEMIs(data, month) {
-  const accounts = data.settings?.preferences?.creditAccounts || [];
-  return data.loans.filter(l => loanInMonth(l,month)).flatMap(loan => {
-    const account = accounts.find(a => a.id === loanCreditAccount(data,loan.id) && isCreditMethod(a.type));
-    return account ? [{loan,account,amount:Number(loan.amount) || 0}] : [];
-  });
-}
 function currentDay() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 // A linked expense represents an installment already included in the schedule.
-function isScheduledExpense(data, expense) {
-  const loan = (data.loans || []).find(l => l.id === expense.loan_id);
-  return !!loan && loanCreditAccount(data,loan.id) === expense.payment_account_id &&
-    loanInMonth(loan,expense.date?.slice(0,7)) &&
-    (data.settings.preferences?.creditAccounts || []).some(a => a.id === expense.payment_account_id && a.type === expense.payment_method);
+function isLinkedEMI(expense) {
+  return !!expense.loan_id || expense.ref_type === 'loan';
 }
 export function creditUsage(data, month, through = currentDay()) {
   const accounts = data.settings?.preferences?.creditAccounts || [];
   const rows = data.expenses.filter(e => e.date?.slice(0,7) === month && e.date <= through);
-  const emIs = month <= through.slice(0,7) ? scheduledCreditEMIs(data,month) : [];
   return accounts.map(a => {
-    const spending = rows.filter(e => e.payment_account_id === a.id && e.payment_method === a.type && !isScheduledExpense(data,e))
+    const spending = rows.filter(e => e.payment_account_id === a.id && e.payment_method === a.type && !isLinkedEMI(e))
       .reduce((n,e) => n + Number(e.amount),0);
-    const emi = emIs.filter(e => e.account.id === a.id).reduce((n,e) => n + e.amount,0);
+    const emi = rows.filter(e => e.payment_account_id === a.id && e.payment_method === a.type && isLinkedEMI(e))
+      .reduce((n,e) => n + Number(e.amount),0);
     return {...a,spending,emi,used:spending+emi};
   });
 }
@@ -69,13 +65,10 @@ export function creditSummary(data, through = currentDay()) {
   const accounts = Array.isArray(prefs.creditAccounts) ? prefs.creditAccounts : [];
   const repayments = Array.isArray(prefs.creditRepayments) ? prefs.creditRepayments : [];
   return accounts.map(a => {
-    const spent = data.expenses.filter(e => e.date <= through && e.payment_account_id === a.id && e.payment_method === a.type && !isScheduledExpense(data,e))
+    const rows = data.expenses.filter(e => e.date <= through && e.payment_account_id === a.id && e.payment_method === a.type);
+    const spent = rows.filter(e => !isLinkedEMI(e))
       .reduce((n,e) => n + Number(e.amount),0);
-    const emi = (data.loans || []).reduce((n,l) => {
-      if (loanCreditAccount(data,l.id) !== a.id || !/^\d{4}-(0[1-9]|1[0-2])/.test(l.start_date || '')) return n;
-      const elapsed = monthIndex(through.slice(0,7)) - monthIndex(l.start_date.slice(0,7));
-      return n + Math.min(Number(l.installments) || 0,Math.max(0,elapsed+1)) * Number(l.amount || 0);
-    },0);
+    const emi = rows.filter(isLinkedEMI).reduce((n,e) => n + Number(e.amount),0);
     const paid = repayments.filter(r => r.accountId === a.id && r.date <= through).reduce((n,r) => n + Number(r.amount),0);
     const balance = Math.max(0,Number(a.openingBalance || 0) + spent + emi - paid);
     return {...a,spent,emi,paid,balance,available:Math.max(0,Number(a.limit)-balance)};

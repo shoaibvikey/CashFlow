@@ -212,9 +212,17 @@ At tablet width, the sidebar remains visible and recent expenses and category br
 
 Add credit cards, pay-later accounts and credit lines in Purchasing power with their limits and any opening debt. Select the payment method and account when logging an expense. Reports shows monthly usage by account type and individual account, along with current outstanding and available credit.
 
-When adding a loan, select its EMI credit account to count the monthly installment against that limit from the first installment month. If you also log an installment as an expense, select Link EMI and enter the installment amount to avoid counting it twice. Record repayments in the account details to restore available credit.
+When adding a loan, select its expected EMI credit account. Log each installment from Payments this month to charge the account. Record repayments in the account details to restore available credit. Scheduled installments are reminders until logged.
 
-The tracker models EMIs as monthly charges. If your lender blocks the full purchase amount upfront, this schedule will not match its available limit exactly. Opening debt should exclude installments already counted by the schedule. Balances are calculated from entries you record and do not sync with lenders.
+The tracker models EMIs as monthly charges. If your lender blocks the full purchase amount upfront, this schedule will not match its available limit exactly. Include any existing debt in the opening balance unless it is already recorded as an expense. Balances are calculated from entries you record and do not sync with lenders.
+
+## Monthly income and payments
+
+Confirm your base salary, shift and allowance each month in the income prompt or Budget. Optional shift defaults suggest the allowance for morning, afternoon and night shifts. The confirmed amount is used in that month's calculations.
+
+Overview, Budget and Fixed bills show monthly payment reminders. Use Log payment to record a bill, EMI or borrowing repayment and choose its actual payment method. You can also link an expense to a fixed payment in the expense form. A linked payment marks the reminder paid.
+
+Cash and UPI expenses reduce the cash balance. Credit purchases reduce the selected credit account's available limit. Recording a credit repayment reduces cash and restores credit. The monthly cash summary reserves unpaid cash commitments and shows the amount left after fixed payments. The spending budget also reserves 20% for savings.
 
 ## Production build
 

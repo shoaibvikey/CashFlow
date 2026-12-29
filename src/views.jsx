@@ -7,6 +7,8 @@ import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
 import { creditUsage, creditSummary, paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
+import { monthlyCashFlow } from './cashflow';
+import { PaymentReminders } from './monthly-workflow';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
@@ -18,20 +20,20 @@ export function totals(data, month) {
   const borrowings = borrowingsForMonth(data,month);
   const dueBills = data.bills.filter(b => billDueInMonth(b,data.settings,month));
   const fixed = sum(dueBills) + sum(activeLoans) + sum(borrowings);
-  const linkedEMI = sum(expenses.filter(e => e.loan_id && activeLoans.some(l => l.id === e.loan_id)));
-  const netFixed = Math.max(0,fixed-linkedEMI);
   const spent = sum(expenses);
-  const salary = Number(data.settings.salary);
-  const available = salary * .8 - netFixed - spent;
+  const flow = monthlyCashFlow(data,month);
+  const salary = flow.income.total;
+  const available = flow.afterFixed - salary * .2;
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const groups = data.categories.map(c => ({ ...c, total: sum(expenses.filter(e => e.category_id === c.id)) }))
     .filter(c => c.total > 0).sort((a, b) => b.total - a.total);
   const today = localDate();
   const safe = month === today.slice(0,7)
-    ? Math.max(0, spendingLimitForDay(data,today,netFixed) - sum(expenses.filter(e => e.date === today)))
+    ? Math.max(0, spendingLimitForDay(data,today,flow) - sum(flow.cashExpenses.filter(e => e.date === today)) -
+      sum(flow.repayments.filter(r => r.date === today)))
     : Math.max(0, available / daysLeft);
-  return { expenses, activeLoans, dueBills, borrowings, fixed, netFixed, spent, salary, available, safe, groups };
+  return { expenses, activeLoans, dueBills, borrowings, fixed, spent, salary, available, safe, groups, flow };
 }
 function Metric({ icon: Icon, tone, label, value, detail }) {
   return <div className="metric-card"><span className={'metric-icon ' + tone}><Icon size={21}/></span>
@@ -105,7 +107,7 @@ function shiftMonth(month, delta) {
   const [year, m] = month.split('-').map(Number);
   return localDate(new Date(year,m-1+delta,1)).slice(0,7);
 }
-function ExpenseCalendar({ month, dailyTotals, currency, dailyLimits, onSelect, onShift }) {
+function ExpenseCalendar({ month, dailyTotals, dailyCashTotals, currency, dailyLimits, onSelect, onShift }) {
   const touch = useRef(null);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(year, m - 1, 1).getDay();
@@ -120,7 +122,7 @@ function ExpenseCalendar({ month, dailyTotals, currency, dailyLimits, onSelect, 
     if (day < 1 || day > count) return <div className="calendar-blank" key={'blank-' + i} aria-hidden="true"/>;
     const date = month + '-' + String(day).padStart(2, '0');
     const total = dailyTotals[day - 1];
-    const over = Number(dailyLimits[day - 1]) >= 0 && total > Number(dailyLimits[day - 1]);
+    const over = Number(dailyLimits[day - 1]) >= 0 && dailyCashTotals[day - 1] > Number(dailyLimits[day - 1]);
     const amount = money(total, currency, 2);
     const rounded = total < 1 ? '<' + money(1, currency) : money(total, currency);
     const short = total < 1 ? '1' : total < 1000 ? Math.round(total) : compact.format(total);
@@ -286,7 +288,11 @@ export function Reports({ data, onAction, navigate }) {
             </div>
           </div>
           <ExpenseCalendar month={month} dailyTotals={dailyTotals} currency={currency}
-            dailyLimits={dailyTotals.map((_,i) => Number(data.settings.salary) > 0 ? spendingLimitForDay(data,month + '-' + String(i+1).padStart(2,'0'),t.netFixed) : -1)} onSelect={setSelected} onShift={changeMonth}/>
+            dailyCashTotals={dailyTotals.map((_,i) => {
+              const date = month + '-' + String(i+1).padStart(2,'0');
+              return sum(t.flow.cashExpenses.filter(e => e.date === date)) + sum(t.flow.repayments.filter(r => r.date === date));
+            })}
+            dailyLimits={dailyTotals.map((_,i) => t.salary > 0 ? spendingLimitForDay(data,month + '-' + String(i+1).padStart(2,'0'),t.flow) : -1)} onSelect={setSelected} onShift={changeMonth}/>
         </section>
         <section className="panel report-category-breakdown" aria-label="Monthly spending by category">
           <div className="report-category-heading"><h2>Spending breakdown</h2>
@@ -314,6 +320,8 @@ export function FixedBills({ data, onAction, saveSettings, busy }) {
   const progress = loan && loanProgress(loan,month);
   return <>
     <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
+    <PaymentReminders data={data} onIncome={() => onAction('income')}
+      onPay={row => onAction('expense',null,localDate(),row)}/>
     <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(t.dueBills),currency)} detail={t.dueBills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
       <Metric icon={HandCoins} tone="teal" label="Borrowed money this month" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
@@ -355,10 +363,20 @@ export function Budget({ data, onAction, saveSettings, busy }) {
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
     <div className="page-heading"><h1>Budget</h1>
-      <button className="primary" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button></div>
+      <div className="inline-actions"><button className="secondary" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button>
+      <button className="primary" onClick={() => onAction('income')}>Monthly income</button></div></div>
     <div className="budget-columns">
     <section className="panel income"><div className="panel-heading"><div><h2>Monthly income</h2></div><CircleDollarSign size={22}/></div>
       <strong className="budget-income">{money(t.salary,currency)}</strong>
+      <div className="cash-flow-lines">
+        <span>Base salary <b>{money(t.flow.income.base,currency,2)}</b></span>
+        <span>Allowance <b>{money(t.flow.income.allowance,currency,2)}</b></span>
+        <span>Cash / UPI spending <b>− {money(t.flow.cashSpent,currency,2)}</b></span>
+        <span>Credit repayments <b>− {money(t.flow.repaid,currency,2)}</b></span>
+        <span>Unpaid cash commitments <b>− {money(t.flow.reserved,currency,2)}</b></span>
+        {t.flow.legacyPaid > 0 && <span>Previously marked borrowing paid <b>− {money(t.flow.legacyPaid,currency,2)}</b></span>}
+        <span><strong>After fixed payments</strong><b>{money(t.flow.afterFixed,currency,2)}</b></span>
+      </div>
       <div className="budget-bar">{buckets.map(([name,ratio,color]) => <span key={name} style={{width:ratio*100+'%',background:color}}/>)}</div>
       <div className="budget-buckets">{buckets.map(([name,ratio,color]) => <div key={name}><span className="legend-dot" style={{background:color}}/><small>{name} · {ratio*100}%</small><strong>{money(t.salary*ratio,currency)}</strong></div>)}</div>
     </section>
@@ -368,6 +386,7 @@ export function Budget({ data, onAction, saveSettings, busy }) {
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
     </div>
+    <PaymentReminders data={data} onIncome={() => onAction('income')} onPay={row => onAction('expense',null,localDate(),row)}/>
     <Goals data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }
