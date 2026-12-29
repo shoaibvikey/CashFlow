@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
-import { dateOffset, displayDate, localDate, monthLabel } from './data';
-import { CategoryBadge, Empty, ExpenseList, Modal, PaymentFields, money } from './components';
+import { displayDate, localDate, monthLabel } from './data';
+import { CategoryBadge, Empty, ExpenseDateField, ExpenseList, Modal, PaymentFields, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
@@ -38,20 +38,20 @@ function Metric({ icon: Icon, tone, label, value, detail }) {
 function QuickEntry({ data, onQuickAdd, onAction, busy }) {
   const [date,setDate] = useState(localDate()), [amounts,setAmounts] = useState({}), [error,setError] = useState('');
   const categories = data.categories.filter(c => !c.archived);
-  const [payment,setPayment] = useState({method:'cash',accountId:''});
+  const [payment,setPayment] = useState({method:'upi',accountId:''});
   async function save(e, category) {
     e.preventDefault();
     const amount = Number(amounts[category.id]);
     if (!Number.isFinite(amount) || amount <= 0) { setError('Enter a positive amount.'); return; }
+    if (!date) { setError('Choose an expense date.'); return; }
     try {
       await onQuickAdd({category_id:category.id,amount,date,note:'',payment_method:payment.method,payment_account_id:payment.accountId});
       setAmounts(prev => ({...prev,[category.id]:''})); setError('');
     } catch (err) { setError(err.message || 'Could not save expense.'); }
   }
   return <section className="panel quick-entry">
-    <div className="panel-heading"><div><h2>Daily entry</h2></div>
-      <div className="segmented"><button aria-pressed={date===localDate()} className={date===localDate()?'selected':''} onClick={() => setDate(localDate())}>Today</button>
-        <button aria-pressed={date===dateOffset(-1)} className={date===dateOffset(-1)?'selected':''} onClick={() => setDate(dateOffset(-1))}>Yesterday</button></div></div>
+    <div className="panel-heading"><div><h2>Daily entry</h2></div></div>
+    <ExpenseDateField value={date} onChange={setDate}/>
     <div className="entry-form quick-payment"><PaymentFields preferences={data.settings.preferences} value={payment} onChange={setPayment}/></div>
     {categories.map(c => <form className="quick-row" key={c.id} onSubmit={e => save(e,c)}>
       <CategoryBadge category={c}/><input aria-label={'Amount for ' + c.name} type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} placeholder="0.00"

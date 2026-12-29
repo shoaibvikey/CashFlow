@@ -77,22 +77,21 @@ export function ConfirmAction({ message, onConfirm, onCancel, busy, confirmLabel
       <button type="button" className="danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
   </div>;
 }
-function ExpenseDateField({ initialDate }) {
-  const [selected,setSelected] = useState(initialDate || localDate());
+export function ExpenseDateField({ value, onChange }) {
   const today = localDate(), yesterday = dateOffset(-1);
-  const custom = selected !== today && selected !== yesterday;
+  const [pickerActive,setPickerActive] = useState(() => value !== today && value !== yesterday);
   return <fieldset className="expense-date-field">
     <legend>Date</legend>
     <div className="expense-date-options">
-      {[['Yesterday',yesterday],['Today',today]].map(([label,value]) =>
-        <button key={value} type="button" aria-pressed={selected===value}
-          onClick={() => setSelected(value)}>{label}</button>)}
-      <div className={'expense-date-picker' + (custom ? ' selected' : '')}>
-        <span aria-hidden="true"><CalendarDays size={16}/>{custom && selected
-          ? displayDate(selected,{day:'numeric',month:'short'}) : 'Pick date'}</span>
-        <input type="date" name="date" aria-label="Pick date" required value={selected}
-          onChange={e => setSelected(e.target.value)}
-          onClick={e => { try { e.currentTarget.showPicker?.(); } catch { /* Native date control remains available. */ } }}/>
+      {[['Yesterday',yesterday],['Today',today]].map(([label,dateValue]) =>
+        <button key={dateValue} type="button" aria-pressed={!pickerActive && value === dateValue}
+          onClick={() => {setPickerActive(false);onChange(dateValue);}}>{label}</button>)}
+      <div className={'expense-date-picker' + (pickerActive ? ' selected' : '')}>
+        <span aria-hidden="true"><CalendarDays size={16}/>{pickerActive && value
+          ? displayDate(value,{day:'numeric',month:'short',...(value.slice(0,4) !== today.slice(0,4) ? {year:'numeric'} : {})}) : 'Pick date'}</span>
+        <input type="date" name="date" aria-label="Pick date" required value={value}
+          onChange={e => {setPickerActive(true);onChange(e.target.value);}}
+          onClick={e => { setPickerActive(true); try { e.currentTarget.showPicker?.(); } catch { /* Native date control remains available. */ } }}/>
       </div>
     </div>
   </fieldset>;
@@ -120,7 +119,8 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
   const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
-  const [payment,setPayment] = useState({method:item ? item.payment_method || '' : 'cash',accountId:item?.payment_account_id || ''});
+  const [payment,setPayment] = useState({method:item ? item.payment_method || '' : 'upi',accountId:item?.payment_account_id || ''});
+  const [expenseDate,setExpenseDate] = useState(item?.date || date || localDate());
   const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
   const suggested = [...active].sort((a,b) => {
     const rank = c => {
@@ -160,7 +160,7 @@ export function EntryForm({ type, item, categories, settings, date, preferences 
     {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
       <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
     {type === 'expense' && <>
-      <ExpenseDateField initialDate={item?.date || date || localDate()}/>
+      <ExpenseDateField value={expenseDate} onChange={setExpenseDate}/>
       <PaymentFields preferences={preferences} value={payment} onChange={setPayment}/>
       <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={160} defaultValue={item?.note || ''} placeholder="What was this for?"/></label>
     </>}
