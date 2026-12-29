@@ -7,7 +7,7 @@ import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
 import { creditUsage, creditSummary, paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
-import { monthlyCashFlow } from './cashflow';
+import { cashAndUpiUsage, monthlyCashFlow } from './cashflow';
 import { PaymentReminders } from './monthly-workflow';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
@@ -214,6 +214,17 @@ function CategoryWaffle({ groups, spent, currency, onOpen, expanded = false, lab
         <p className="muted-copy">No spending recorded.</p>}
     </div>;
 }
+function CashReport({ data, month }) {
+  const usage = cashAndUpiUsage(data,month), cash = n => money(n,data.settings.currency,2);
+  return <section className="panel cash-report" aria-label={'Cash used in ' + monthLabel(month)}>
+    <div className="panel-heading"><h2>Cash used</h2><small>{monthLabel(month)}</small></div>
+    <div className="cash-report-total"><small>Cash + UPI</small><strong>{cash(usage.total)}</strong></div>
+    <div className="cash-flow-lines">
+      <span>Cash <b>{cash(usage.cash)}</b></span>
+      <span>UPI <b>{cash(usage.upi)}</b></span>
+    </div>
+  </section>;
+}
 function CreditReport({ data, month, navigate }) {
   const currency = data.settings.currency;
   const usage = creditUsage(data,month);
@@ -304,6 +315,7 @@ export function Reports({ data, onAction, navigate }) {
         </section>
       </div>
     </div>
+    <CashReport data={data} month={month}/>
     <CreditReport data={data} month={month} navigate={navigate}/>
     {selected && <DayBreakdown date={selected} expenses={selectedRows} categories={data.categories}
       currency={currency} onClose={closeDay} onAction={onAction}/>}

@@ -294,3 +294,8 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .reminder-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .reminder-row .item-copy { flex: 1; min-width: 100px; }
 .reminder-row > b { white-space: nowrap; }
+.cash-report { margin-top: 20px; }
+.cash-report-total { display: grid; gap: 4px; }
+.cash-report-total small { color: var(--muted); }
+.cash-report-total strong { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.04em; }
+.cash-report .cash-flow-lines > span { border-top: 1px solid var(--line); padding-top: 9px; }

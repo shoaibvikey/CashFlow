@@ -224,6 +224,8 @@ Overview, Budget and Fixed bills show monthly payment reminders. Use Log payment
 
 Cash and UPI expenses reduce the cash balance. Credit purchases reduce the selected credit account's available limit. Recording a credit repayment reduces cash and restores credit. The monthly cash summary reserves unpaid cash commitments and shows the amount left after fixed payments. The spending budget also reserves 20% for savings.
 
+Reports shows Cash used as the sum of cash and UPI expenses for the selected month, with each method shown separately. Credit purchases and credit repayments are excluded from this expense breakdown.
+
 ## Production build
 
 ```sh

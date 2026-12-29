@@ -60,3 +60,8 @@ const fixedWorker = {settings:{salary:9000,preferences:{worksShifts:false,
 assert.equal(incomeForMonth(fixedWorker,'2026-03').total,9000);
 assert.equal(incomeForMonth(fixedWorker,'2026-03').confirmed,true);
 console.log('Salary schedule tests passed');
+
+const { cashAndUpiUsage } = await import('../src/cashflow.js');
+assert.deepEqual(cashAndUpiUsage(data,'2026-02'),{cash:500,upi:1000,total:1500});
+assert.deepEqual(cashAndUpiUsage(data,'2026-03'),{cash:0,upi:0,total:0});
+console.log('Cash and UPI report tests passed');

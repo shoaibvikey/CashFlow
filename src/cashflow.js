@@ -53,3 +53,9 @@ export function monthlyCashFlow(data, month) {
   return {income,obligations,cashExpenses,cashSpent,repaid,repayments,legacyPaid,reserved,cashRemaining,
     afterFixed:cashRemaining-reserved};
 }
+export function cashAndUpiUsage(data, month) {
+  const rows = (data.expenses || []).filter(e => e.date?.slice(0,7) === month);
+  const cash = rows.filter(e => e.payment_method === 'cash').reduce((n,e) => n+amount(e),0);
+  const upi = rows.filter(e => e.payment_method === 'upi').reduce((n,e) => n+amount(e),0);
+  return {cash,upi,total:cash+upi};
+}
