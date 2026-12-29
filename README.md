@@ -1,6 +1,6 @@
 # CashFlow
 
-A responsive personal finance workspace built with React, Vite, Lucide and Supabase. The interface adapts to phones, tablets and desktops, with light and dark themes.
+CashFlow is a responsive personal finance workspace for tracking income, everyday spending, fixed commitments, savings and credit. It runs on phones, tablets and desktops, with a local demo and optional Supabase sign-in.
 
 ## Run locally
 
@@ -25,214 +25,327 @@ Google and GitHub sign-in are available after configuring those providers in Sup
 
 The Supabase Site URL is set to `https://shoaibvikey.github.io/CashFlow/`. The deployed address and local development addresses are in the redirect allow list under Authentication → URL Configuration. Add your local network address if it changes. Configure an email provider for production delivery.
 
-## Features
-
-- Overview with available funds, spending charts and category breakdowns
-- Expense history, quick daily entry and category management
-- Calendar reports with daily details and monthly heatmaps
-- Recurring bills, loans, savings goals and 50/30/20 budgeting
-- Optional financial challenges with saved progress
-- Profile preferences, responsive navigation and installable web app
-- Email authentication, optional authenticator verification and a local demo
-
-Archived categories remain visible on historical expenses. Loans count toward fixed commitments during their installment months. Changing currency changes display units without converting amounts.
-
 ## Screen guide
 
-The gallery contains 47 screenshots of the local demo with sample data. Phone captures are 390 pixels wide and desktop captures are 1440 pixels wide. Some workflow captures reflect changes made during testing. Select an image to open it at full size.
-
-### Sign in
-
-Sign in with email or configured providers, create an account, recover a password, explore the local demo or install the app. The desktop savings illustration uses sample figures.
-
-[![Sign in on phone](docs/screenshots/auth-phone.png)](docs/screenshots/auth-phone.png)
-[![Sign in on desktop](docs/screenshots/auth-desktop.png)](docs/screenshots/auth-desktop.png)
+These screenshots use sample data in the local demo. Phone captures are 390 pixels wide and desktop captures are 1440 pixels wide. Long pages are shown in full. Select any image to open it at its original size. The demo does not show account-only security controls.
 
 ### Overview
 
-Available funds account for spending, unpaid bills and the monthly savings plan. Hide the balance with the eye button. Switch the spending chart between seven days and month to date, and open recent expenses. Desktop adds fixed commitments, safe daily spending and category shares.
+**Available to spend**
 
-[![Overview on phone](docs/screenshots/overview-phone.png)](docs/screenshots/overview-phone.png)
-[![Overview on desktop](docs/screenshots/overview-desktop.png)](docs/screenshots/overview-desktop.png)
+The balance starts with monthly income and accounts for fixed commitments, spending and savings. Use the eye control to hide the balance. The cards link to spending, fixed bills and the daily allowance. Payment reminders and recent expenses open the relevant workflow.
 
-### Expenses
+<a href="docs/screenshots/redesign/overview-phone.png"><img src="docs/screenshots/redesign/overview-phone.png" alt="Available to spend on phone" width="220"></a> <a href="docs/screenshots/redesign/overview-desktop.png"><img src="docs/screenshots/redesign/overview-desktop.png" alt="Available to spend on desktop" width="720"></a>
 
-Search notes and category names, filter by month and category, and select a transaction to edit. Phone tabs switch between history and daily entry. Desktop shows both.
+**Spending trend**
 
-[![Expenses on phone](docs/screenshots/expenses-phone.png)](docs/screenshots/expenses-phone.png)
-[![Expenses on desktop](docs/screenshots/expenses-desktop.png)](docs/screenshots/expenses-desktop.png)
+Switch between seven days and the month to compare spending. The category chart summarizes where money went.
+
+<a href="docs/screenshots/redesign/overview-week-phone.png"><img src="docs/screenshots/redesign/overview-week-phone.png" alt="Spending trend on phone" width="220"></a> <a href="docs/screenshots/redesign/overview-week-desktop.png"><img src="docs/screenshots/redesign/overview-week-desktop.png" alt="Spending trend on desktop" width="720"></a>
+
+### Expenses and categories
+
+**Expense history**
+
+Search notes and filter by month or category. Select a transaction to edit or delete it. Phone users can switch between History and Daily entry.
+
+<a href="docs/screenshots/redesign/expenses-phone.png"><img src="docs/screenshots/redesign/expenses-phone.png" alt="Expense history on phone" width="220"></a> <a href="docs/screenshots/redesign/expenses-desktop.png"><img src="docs/screenshots/redesign/expenses-desktop.png" alt="Expense history on desktop" width="720"></a>
+
+**Quick daily entry**
+
+Choose a date and enter amounts beside categories for quick logging. Desktop shows this alongside history.
+
+<a href="docs/screenshots/redesign/daily-entry-phone.png"><img src="docs/screenshots/redesign/daily-entry-phone.png" alt="Quick daily entry on phone" width="220"></a> <a href="docs/screenshots/redesign/daily-entry-desktop.png"><img src="docs/screenshots/redesign/daily-entry-desktop.png" alt="Quick daily entry on desktop" width="720"></a>
+
+**Add an expense**
+
+Enter an amount, category, date and optional note. UPI is the default. Choose cash, a credit card, pay later or a credit line when appropriate. Select the credit account to track its limit.
+
+<a href="docs/screenshots/redesign/add-expense-phone.png"><img src="docs/screenshots/redesign/add-expense-phone.png" alt="Add an expense on phone" width="220"></a> <a href="docs/screenshots/redesign/add-expense-desktop.png"><img src="docs/screenshots/redesign/add-expense-desktop.png" alt="Add an expense on desktop" width="720"></a>
+
+**Edit an expense**
+
+Open a transaction to change its details or confirm deletion. A linked fixed payment can be edited here too.
+
+<a href="docs/screenshots/redesign/edit-expense-phone.png"><img src="docs/screenshots/redesign/edit-expense-phone.png" alt="Edit an expense on phone" width="220"></a> <a href="docs/screenshots/redesign/edit-expense-desktop.png"><img src="docs/screenshots/redesign/edit-expense-desktop.png" alt="Edit an expense on desktop" width="720"></a>
+
+**Manage categories**
+
+Create or rename categories, select their colors and delete them. If a category is in use, choose a replacement for its expenses before deleting it.
+
+<a href="docs/screenshots/redesign/categories-phone.png"><img src="docs/screenshots/redesign/categories-phone.png" alt="Manage categories on phone" width="220"></a> <a href="docs/screenshots/redesign/categories-desktop.png"><img src="docs/screenshots/redesign/categories-desktop.png" alt="Manage categories on desktop" width="720"></a>
 
 ### Reports
 
-Use the shared month selector to switch periods. **Cash flow** shows your remaining salary and savings. **Spending** opens the calendar and category heatmap. **Payments** compares cash, UPI and credit usage.
+**Cash flow**
 
-Navigate months with arrows or swipe the calendar. The summary shows monthly spending and averages. Select a date to open its daily breakdown.
+Select a month to see salary, fixed payments, spending, credit bills and the money left. Recorded savings and the remaining savings plan are shown separately.
 
-[![Reports on phone](docs/screenshots/reports-phone.png)](docs/screenshots/reports-phone.png)
-[![Reports on desktop](docs/screenshots/reports-desktop.png)](docs/screenshots/reports-desktop.png)
+<a href="docs/screenshots/redesign/cash-flow-phone.png"><img src="docs/screenshots/redesign/cash-flow-phone.png" alt="Cash flow on phone" width="220"></a> <a href="docs/screenshots/redesign/cash-flow-desktop.png"><img src="docs/screenshots/redesign/cash-flow-desktop.png" alt="Cash flow on desktop" width="720"></a>
 
-### Fixed bills
+**Set a savings plan**
 
-Add and edit recurring bills and loans. A bill can have a monthly due day. Active loan installments count toward fixed commitments.
+Set the amount to reserve for the month. The default suggestion is 20% of income and can be changed, including to zero.
 
-[![Fixed bills on phone](docs/screenshots/bills-phone.png)](docs/screenshots/bills-phone.png)
-[![Fixed bills on desktop](docs/screenshots/bills-desktop.png)](docs/screenshots/bills-desktop.png)
+<a href="docs/screenshots/redesign/savings-plan-phone.png"><img src="docs/screenshots/redesign/savings-plan-phone.png" alt="Set a savings plan on phone" width="220"></a> <a href="docs/screenshots/redesign/savings-plan-desktop.png"><img src="docs/screenshots/redesign/savings-plan-desktop.png" alt="Set a savings plan on desktop" width="720"></a>
 
-### Budget
+**Record savings**
 
-Use Edit income in Budget to update salary. The daily spending limit is calculated automatically. The planner calculates 50% needs, 30% wants and 20% savings, and compares fixed commitments with the needs target.
+Log an actual deposit with a date and optional note. Link a goal to update its progress. Select an entry to edit or remove it.
 
-[![Budget on phone](docs/screenshots/budget-phone.png)](docs/screenshots/budget-phone.png)
-[![Budget on desktop](docs/screenshots/budget-desktop.png)](docs/screenshots/budget-desktop.png)
+<a href="docs/screenshots/redesign/record-savings-phone.png"><img src="docs/screenshots/redesign/record-savings-phone.png" alt="Record savings on phone" width="220"></a> <a href="docs/screenshots/redesign/record-savings-desktop.png"><img src="docs/screenshots/redesign/record-savings-desktop.png" alt="Record savings on desktop" width="720"></a>
 
-### Challenges
+**Spending calendar**
 
-The main page shows enrolled challenges and progress. Take challenge opens the catalog. The information button explains each challenge.
+The summary shows monthly spending and averages. Calendar color reflects daily spending. Select a date for details or use the month arrows to browse history.
 
-[![Challenges on phone](docs/screenshots/challenges-phone.png)](docs/screenshots/challenges-phone.png)
-[![Challenges on desktop](docs/screenshots/challenges-desktop.png)](docs/screenshots/challenges-desktop.png)
+<a href="docs/screenshots/redesign/spending-phone.png"><img src="docs/screenshots/redesign/spending-phone.png" alt="Spending calendar on phone" width="220"></a> <a href="docs/screenshots/redesign/spending-desktop.png"><img src="docs/screenshots/redesign/spending-desktop.png" alt="Spending calendar on desktop" width="720"></a>
 
-### Add expense
+**All categories**
 
-Use the phone plus button or desktop Add expense. Enter an amount, category, date and optional note. Saving updates spending totals.
+Open the heatmap or View all for category totals and percentages. The 100 squares approximate percentage shares. The main view lists the top four categories.
 
-[![Add expense on phone](docs/screenshots/add-expense-phone.png)](docs/screenshots/add-expense-phone.png)
-[![Add expense on desktop](docs/screenshots/add-expense-desktop.png)](docs/screenshots/add-expense-desktop.png)
+<a href="docs/screenshots/redesign/monthly-breakdown-phone.png"><img src="docs/screenshots/redesign/monthly-breakdown-phone.png" alt="All categories on phone" width="220"></a> <a href="docs/screenshots/redesign/monthly-breakdown-desktop.png"><img src="docs/screenshots/redesign/monthly-breakdown-desktop.png" alt="All categories on desktop" width="720"></a>
 
-### Edit expense
+**Daily breakdown**
 
-Select a transaction to change its amount, category, date or note. Save changes or confirm deletion to remove it.
+Select a calendar date to see its total and category heatmap. Add an expense for that date from the dialog.
 
-[![Edit expense on phone](docs/screenshots/edit-expense-phone.png)](docs/screenshots/edit-expense-phone.png)
-[![Edit expense on desktop](docs/screenshots/edit-expense-desktop.png)](docs/screenshots/edit-expense-desktop.png)
+<a href="docs/screenshots/redesign/daily-breakdown-phone.png"><img src="docs/screenshots/redesign/daily-breakdown-phone.png" alt="Daily breakdown on phone" width="220"></a> <a href="docs/screenshots/redesign/daily-breakdown-desktop.png"><img src="docs/screenshots/redesign/daily-breakdown-desktop.png" alt="Daily breakdown on desktop" width="720"></a>
 
-### Manage categories
+**Daily transactions**
 
-Create categories with names and colors, edit them, or archive them. Archived categories remain on historical expenses and can be restored.
+Expand Transactions to list the entries for that day. Select an entry to edit it.
 
-[![Manage categories on phone](docs/screenshots/categories-phone.png)](docs/screenshots/categories-phone.png)
-[![Manage categories on desktop](docs/screenshots/categories-desktop.png)](docs/screenshots/categories-desktop.png)
+<a href="docs/screenshots/redesign/daily-transactions-phone.png"><img src="docs/screenshots/redesign/daily-transactions-phone.png" alt="Daily transactions on phone" width="220"></a> <a href="docs/screenshots/redesign/daily-transactions-desktop.png"><img src="docs/screenshots/redesign/daily-transactions-desktop.png" alt="Daily transactions on desktop" width="720"></a>
 
-### Daily entry
+**Historical spending**
 
-Choose Today or Yesterday, enter an amount beside a category and save. Each save creates an expense on the selected date.
+Previous month and Next month change the reporting period. Today returns to the current month.
 
-[![Daily entry on phone](docs/screenshots/daily-entry-phone.png)](docs/screenshots/daily-entry-phone.png)
-[![Daily entry on desktop](docs/screenshots/daily-entry-desktop.png)](docs/screenshots/daily-entry-desktop.png)
+<a href="docs/screenshots/redesign/previous-month-phone.png"><img src="docs/screenshots/redesign/previous-month-phone.png" alt="Historical spending on phone" width="220"></a> <a href="docs/screenshots/redesign/previous-month-desktop.png"><img src="docs/screenshots/redesign/previous-month-desktop.png" alt="Historical spending on desktop" width="720"></a>
 
-### Monthly breakdown
+**Payment methods**
 
-Select the heatmap or View all to see all categories with amounts and percentages. The 100 squares represent rounded percentage shares.
+Cash used combines cash and UPI, with each shown separately. Credit usage is grouped by card, pay later and credit line, with links to manage accounts.
 
-[![Monthly breakdown on phone](docs/screenshots/monthly-breakdown-phone.png)](docs/screenshots/monthly-breakdown-phone.png)
-[![Monthly breakdown on desktop](docs/screenshots/monthly-breakdown-desktop.png)](docs/screenshots/monthly-breakdown-desktop.png)
+<a href="docs/screenshots/redesign/payments-phone.png"><img src="docs/screenshots/redesign/payments-phone.png" alt="Payment methods on phone" width="220"></a> <a href="docs/screenshots/redesign/payments-desktop.png"><img src="docs/screenshots/redesign/payments-desktop.png" alt="Payment methods on desktop" width="720"></a>
 
-### Daily breakdown
+### Fixed bills and loans
 
-Select a calendar day to see its total and category heatmap. Expand Transactions to list expenses, open one to edit, or add an expense for that date.
+**Payments this month**
 
-[![Daily breakdown on phone](docs/screenshots/daily-breakdown-phone.png)](docs/screenshots/daily-breakdown-phone.png)
-[![Daily breakdown on desktop](docs/screenshots/daily-breakdown-desktop.png)](docs/screenshots/daily-breakdown-desktop.png)
+Review pending and paid bills, installments and borrowings. Log payment opens a prefilled expense and marks the linked obligation paid when saved.
 
-### Previous month
+<a href="docs/screenshots/redesign/bills-this-month-phone.png"><img src="docs/screenshots/redesign/bills-this-month-phone.png" alt="Payments this month on phone" width="220"></a> <a href="docs/screenshots/redesign/bills-this-month-desktop.png"><img src="docs/screenshots/redesign/bills-this-month-desktop.png" alt="Payments this month on desktop" width="720"></a>
 
-The previous-month arrow opens historical spending. Today returns to the current month.
+**Usual bill amount**
 
-[![Previous month on phone](docs/screenshots/previous-month-phone.png)](docs/screenshots/previous-month-phone.png)
-[![Previous month on desktop](docs/screenshots/previous-month-desktop.png)](docs/screenshots/previous-month-desktop.png)
+When logging a recurring bill, the usual amount is selected. Check it against the actual bill before saving.
 
-### Loan form
+<a href="docs/screenshots/redesign/bill-payment-phone.png"><img src="docs/screenshots/redesign/bill-payment-phone.png" alt="Usual bill amount on phone" width="220"></a> <a href="docs/screenshots/redesign/bill-payment-desktop.png"><img src="docs/screenshots/redesign/bill-payment-desktop.png" alt="Usual bill amount on desktop" width="720"></a>
 
-Enter the loan name, monthly EMI, installment count and start date. Active installments contribute to fixed commitments.
+**Different monthly amount**
 
-[![Loan form on phone](docs/screenshots/add-loan-phone.png)](docs/screenshots/add-loan-phone.png)
-[![Loan form on desktop](docs/screenshots/add-loan-desktop.png)](docs/screenshots/add-loan-desktop.png)
+Choose Different amount and enter what you paid. Only this payment changes. The recurring bill keeps its usual amount for future months.
 
-### Savings goal
+<a href="docs/screenshots/redesign/bill-payment-actual-phone.png"><img src="docs/screenshots/redesign/bill-payment-actual-phone.png" alt="Different monthly amount on phone" width="220"></a> <a href="docs/screenshots/redesign/bill-payment-actual-desktop.png"><img src="docs/screenshots/redesign/bill-payment-actual-desktop.png" alt="Different monthly amount on desktop" width="720"></a>
 
-Add a named target and saved amount. Edit the goal as savings grow to update its progress bar.
+**Paid status**
 
-[![Savings goal on phone](docs/screenshots/savings-goal-phone.png)](docs/screenshots/savings-goal-phone.png)
-[![Savings goal on desktop](docs/screenshots/savings-goal-desktop.png)](docs/screenshots/savings-goal-desktop.png)
+The linked payment appears as paid for its month, with the actual amount used in spending and cash-flow calculations.
 
-### Challenge catalog
+<a href="docs/screenshots/redesign/bills-paid-phone.png"><img src="docs/screenshots/redesign/bills-paid-phone.png" alt="Paid status on phone" width="220"></a> <a href="docs/screenshots/redesign/bills-paid-desktop.png"><img src="docs/screenshots/redesign/bills-paid-desktop.png" alt="Paid status on desktop" width="720"></a>
 
-Browse the rupee savings challenge, no-spend days, emergency fund, weekly budget review and weekly savings. Read the description before joining.
+**Recurring bills**
 
-[![Challenge catalog on phone](docs/screenshots/challenge-catalog-phone.png)](docs/screenshots/challenge-catalog-phone.png)
-[![Challenge catalog on desktop](docs/screenshots/challenge-catalog-desktop.png)](docs/screenshots/challenge-catalog-desktop.png)
+Manage recurring commitments and edit their schedules. Bills can repeat monthly, quarterly, half-yearly or yearly.
 
-### Rupee challenge
+<a href="docs/screenshots/redesign/recurring-bills-phone.png"><img src="docs/screenshots/redesign/recurring-bills-phone.png" alt="Recurring bills on phone" width="220"></a> <a href="docs/screenshots/redesign/recurring-bills-desktop.png"><img src="docs/screenshots/redesign/recurring-bills-desktop.png" alt="Recurring bills on desktop" width="720"></a>
 
-Mark any number from 1 to 365 after saving that amount. Search or filter the grid. Marked amounts add toward the ₹66,795 target.
+**Add a bill**
 
-[![Rupee challenge on phone](docs/screenshots/rupee-challenge-phone.png)](docs/screenshots/rupee-challenge-phone.png)
-[![Rupee challenge on desktop](docs/screenshots/rupee-challenge-desktop.png)](docs/screenshots/rupee-challenge-desktop.png)
+Enter the usual amount, frequency, first billing month and optional due day. You can assign an expected credit account.
 
-### Joined challenges
+<a href="docs/screenshots/redesign/bill-form-phone.png"><img src="docs/screenshots/redesign/bill-form-phone.png" alt="Add a bill on phone" width="220"></a> <a href="docs/screenshots/redesign/bill-form-desktop.png"><img src="docs/screenshots/redesign/bill-form-desktop.png" alt="Add a bill on desktop" width="720"></a>
 
-After joining, a challenge appears on the main page with its saved progress. Open View progress to continue.
+**Loan progress**
 
-[![Joined challenges on phone](docs/screenshots/joined-challenge-phone.png)](docs/screenshots/joined-challenge-phone.png)
-[![Joined challenges on desktop](docs/screenshots/joined-challenge-desktop.png)](docs/screenshots/joined-challenge-desktop.png)
+Open a loan to review its installment schedule and progress. Scheduled installments appear in the relevant months.
 
-### Profile
+<a href="docs/screenshots/redesign/loans-phone.png"><img src="docs/screenshots/redesign/loans-phone.png" alt="Loan progress on phone" width="220"></a> <a href="docs/screenshots/redesign/loans-desktop.png"><img src="docs/screenshots/redesign/loans-desktop.png" alt="Loan progress on desktop" width="720"></a>
 
-Set a display name, theme, accent and favorite categories. Choose phone dashboard cards and save preferences. Workspace settings provide financial, category, security and installation controls.
+**Add a loan**
 
-[![Profile on phone](docs/screenshots/profile-phone.png)](docs/screenshots/profile-phone.png)
-[![Profile on desktop](docs/screenshots/profile-desktop.png)](docs/screenshots/profile-desktop.png)
+Enter the monthly EMI, installment count and first installment month. Optionally link the credit account used for the loan. Log each payment to update the account.
 
-### Dark preferences
+<a href="docs/screenshots/redesign/loan-form-phone.png"><img src="docs/screenshots/redesign/loan-form-phone.png" alt="Add a loan on phone" width="220"></a> <a href="docs/screenshots/redesign/loan-form-desktop.png"><img src="docs/screenshots/redesign/loan-form-desktop.png" alt="Add a loan on desktop" width="720"></a>
 
-Select Dark and an accent color, toggle dashboard cards and save preferences to apply the theme across the workspace.
+**Borrowed money**
 
-[![Dark preferences on phone](docs/screenshots/dark-profile-phone.png)](docs/screenshots/dark-profile-phone.png)
-[![Dark preferences on desktop](docs/screenshots/dark-profile-desktop.png)](docs/screenshots/dark-profile-desktop.png)
+Track money borrowed from someone and the month it must be repaid. It appears in this month’s payments when due.
 
-### Dark overview
+<a href="docs/screenshots/redesign/borrowed-phone.png"><img src="docs/screenshots/redesign/borrowed-phone.png" alt="Borrowed money on phone" width="220"></a> <a href="docs/screenshots/redesign/borrowed-desktop.png"><img src="docs/screenshots/redesign/borrowed-desktop.png" alt="Borrowed money on desktop" width="720"></a>
 
-Dark appearance applies to navigation, cards and charts. The selected accent controls interactive elements.
+**Add borrowing**
 
-[![Dark overview on phone](docs/screenshots/dark-overview-phone.png)](docs/screenshots/dark-overview-phone.png)
-[![Dark overview on desktop](docs/screenshots/dark-overview-desktop.png)](docs/screenshots/dark-overview-desktop.png)
+Enter the lender, amount, borrowing month, repayment month and paid status.
 
-### Dark reports
+<a href="docs/screenshots/redesign/borrowing-form-phone.png"><img src="docs/screenshots/redesign/borrowing-form-phone.png" alt="Add borrowing on phone" width="220"></a> <a href="docs/screenshots/redesign/borrowing-form-desktop.png"><img src="docs/screenshots/redesign/borrowing-form-desktop.png" alt="Add borrowing on desktop" width="720"></a>
 
-The calendar retains spending intensity and limit indicators, and the category heatmap retains category colors in dark mode.
+**Borrowing example**
 
-[![Dark reports on phone](docs/screenshots/dark-reports-phone.png)](docs/screenshots/dark-reports-phone.png)
-[![Dark reports on desktop](docs/screenshots/dark-reports-desktop.png)](docs/screenshots/dark-reports-desktop.png)
+The saved borrowing remains available to edit in the Borrowed tab.
 
-### Tablet overview
+<a href="docs/screenshots/redesign/borrowed-example-phone.png"><img src="docs/screenshots/redesign/borrowed-example-phone.png" alt="Borrowing example on phone" width="220"></a> <a href="docs/screenshots/redesign/borrowed-example-desktop.png"><img src="docs/screenshots/redesign/borrowed-example-desktop.png" alt="Borrowing example on desktop" width="720"></a>
 
-At tablet width, the sidebar remains visible and recent expenses and category breakdown stack to keep rows readable.
+### Budget and savings
 
-[![Tablet overview](docs/screenshots/overview-tablet.png)](docs/screenshots/overview-tablet.png)
+**Monthly budget**
 
-## Credit usage and EMIs
+Edit income to set a fixed salary or indicate shift work. Shift workers are prompted for the salary received each month. The daily spending limit is calculated from income, commitments, spending and savings.
 
-Add credit cards, pay-later accounts and credit lines in Purchasing power with their limits and any opening debt. Select the payment method and account when logging an expense. Reports shows monthly usage by account type and individual account, along with current outstanding and available credit.
+<a href="docs/screenshots/redesign/budget-phone.png"><img src="docs/screenshots/redesign/budget-phone.png" alt="Monthly budget on phone" width="220"></a> <a href="docs/screenshots/redesign/budget-desktop.png"><img src="docs/screenshots/redesign/budget-desktop.png" alt="Monthly budget on desktop" width="720"></a>
 
-When adding a loan, select its expected EMI credit account. Log each installment from Payments this month to charge the account. Record repayments in the account details to restore available credit. Scheduled installments are reminders until logged.
+**Income settings**
 
-The tracker models EMIs as monthly charges. If your lender blocks the full purchase amount upfront, this schedule will not match its available limit exactly. Include any existing debt in the opening balance unless it is already recorded as an expense. Balances are calculated from entries you record and do not sync with lenders.
+Choose whether you work shifts and enter the applicable salary. Change the schedule from the income dialog when needed.
 
-## Monthly income and payments
+<a href="docs/screenshots/redesign/income-phone.png"><img src="docs/screenshots/redesign/income-phone.png" alt="Income settings on phone" width="220"></a> <a href="docs/screenshots/redesign/income-desktop.png"><img src="docs/screenshots/redesign/income-desktop.png" alt="Income settings on desktop" width="720"></a>
 
-In the salary prompt, choose whether you work shifts. Shift workers enter the total salary received each month. Other workers set a fixed monthly salary once. You can change this choice from the salary settings in Budget.
+**Savings goal**
 
-Overview, Budget and Fixed bills show monthly payment reminders. Use Log payment to record a bill, EMI or borrowing repayment and choose its actual payment method. You can also link an expense to a fixed payment in the expense form. A linked payment marks the reminder paid.
+Set a target and the amount already saved. Goals can be edited or removed.
 
-An expense with an exact matching name and amount is suggested as a fixed payment when there is one matching unpaid item. You can keep it as a regular expense instead.
+<a href="docs/screenshots/redesign/goal-form-phone.png"><img src="docs/screenshots/redesign/goal-form-phone.png" alt="Savings goal on phone" width="220"></a> <a href="docs/screenshots/redesign/goal-form-desktop.png"><img src="docs/screenshots/redesign/goal-form-desktop.png" alt="Savings goal on desktop" width="720"></a>
 
-Cash and UPI expenses reduce the cash balance. Credit purchases reduce the selected credit account's available limit. Recording a credit repayment reduces cash and restores credit.
+**Budget and goals**
 
-Reports shows salary, paid and pending fixed expenses, cash spending, credit repayments, estimated credit bills and savings. Purchases on a linked credit card, pay-later account or credit line are estimated as a bill for the next calendar month. Unpaid bills carry forward, and repayments are applied to the oldest debt first. Set an opening balance due month when adding existing debt. Actual lender billing cycles and minimum payments may differ.
+The 50/30/20 guide estimates needs, wants and savings. The action plan compares commitments with income. Goal progress reflects the saved amount.
 
-Set a monthly savings plan in Reports or Budget and record savings deposits there. The default suggestion is 20% of salary and can be changed to any amount, including zero. Recorded savings reduce available money once. Any remaining plan is reserved separately. A deposit can also update a selected savings goal.
+<a href="docs/screenshots/redesign/budget-goal-phone.png"><img src="docs/screenshots/redesign/budget-goal-phone.png" alt="Budget and goals on phone" width="220"></a> <a href="docs/screenshots/redesign/budget-goal-desktop.png"><img src="docs/screenshots/redesign/budget-goal-desktop.png" alt="Budget and goals on desktop" width="720"></a>
 
-Reports shows Cash used as the sum of cash and UPI expenses for the selected month, with each method shown separately. Credit purchases and credit repayments are excluded from this expense breakdown.
+**Financial settings**
+
+Change the display currency and financial preferences. Currency changes do not convert existing amounts.
+
+<a href="docs/screenshots/redesign/financial-settings-phone.png"><img src="docs/screenshots/redesign/financial-settings-phone.png" alt="Financial settings on phone" width="220"></a> <a href="docs/screenshots/redesign/financial-settings-desktop.png"><img src="docs/screenshots/redesign/financial-settings-desktop.png" alt="Financial settings on desktop" width="720"></a>
+
+### Purchasing power
+
+**Credit accounts**
+
+Track limits, outstanding balances and available credit for credit cards, pay-later accounts and credit lines.
+
+<a href="docs/screenshots/redesign/purchasing-power-phone.png"><img src="docs/screenshots/redesign/purchasing-power-phone.png" alt="Credit accounts on phone" width="220"></a> <a href="docs/screenshots/redesign/purchasing-power-desktop.png"><img src="docs/screenshots/redesign/purchasing-power-desktop.png" alt="Credit accounts on desktop" width="720"></a>
+
+**Add an account**
+
+Choose the account type, limit and opening debt. An optional due month places existing debt in the payment schedule.
+
+<a href="docs/screenshots/redesign/credit-form-phone.png"><img src="docs/screenshots/redesign/credit-form-phone.png" alt="Add an account on phone" width="220"></a> <a href="docs/screenshots/redesign/credit-form-desktop.png"><img src="docs/screenshots/redesign/credit-form-desktop.png" alt="Add an account on desktop" width="720"></a>
+
+**Account details**
+
+Open an account to inspect spending, logged EMIs, repayments and estimated bills.
+
+<a href="docs/screenshots/redesign/credit-details-phone.png"><img src="docs/screenshots/redesign/credit-details-phone.png" alt="Account details on phone" width="220"></a> <a href="docs/screenshots/redesign/credit-details-desktop.png"><img src="docs/screenshots/redesign/credit-details-desktop.png" alt="Account details on desktop" width="720"></a>
+
+**Record repayment**
+
+Enter the amount and date of a repayment. It reduces outstanding debt and restores available credit.
+
+<a href="docs/screenshots/redesign/credit-repayment-phone.png"><img src="docs/screenshots/redesign/credit-repayment-phone.png" alt="Record repayment on phone" width="220"></a> <a href="docs/screenshots/redesign/credit-repayment-desktop.png"><img src="docs/screenshots/redesign/credit-repayment-desktop.png" alt="Record repayment on desktop" width="720"></a>
+
+### Financial challenges
+
+**My challenges**
+
+Only joined challenges appear here. Select Take challenge to browse the catalog.
+
+<a href="docs/screenshots/redesign/challenges-phone.png"><img src="docs/screenshots/redesign/challenges-phone.png" alt="My challenges on phone" width="220"></a> <a href="docs/screenshots/redesign/challenges-desktop.png"><img src="docs/screenshots/redesign/challenges-desktop.png" alt="My challenges on desktop" width="720"></a>
+
+**Challenge catalog**
+
+Choose the rupee savings challenge, no-spend days, emergency fund, weekly budget review or weekly savings. Joining is optional.
+
+<a href="docs/screenshots/redesign/challenge-catalog-phone.png"><img src="docs/screenshots/redesign/challenge-catalog-phone.png" alt="Challenge catalog on phone" width="220"></a> <a href="docs/screenshots/redesign/challenge-catalog-desktop.png"><img src="docs/screenshots/redesign/challenge-catalog-desktop.png" alt="Challenge catalog on desktop" width="720"></a>
+
+**Challenge information**
+
+The information button explains the goal and how to complete it.
+
+<a href="docs/screenshots/redesign/challenge-info-phone.png"><img src="docs/screenshots/redesign/challenge-info-phone.png" alt="Challenge information on phone" width="220"></a> <a href="docs/screenshots/redesign/challenge-info-desktop.png"><img src="docs/screenshots/redesign/challenge-info-desktop.png" alt="Challenge information on desktop" width="720"></a>
+
+**₹1–₹365 challenge**
+
+Mark any number after saving that amount. Numbers can be completed in any order and add up to a ₹66,795 target.
+
+<a href="docs/screenshots/redesign/rupee-challenge-phone.png"><img src="docs/screenshots/redesign/rupee-challenge-phone.png" alt="₹1–₹365 challenge on phone" width="220"></a> <a href="docs/screenshots/redesign/rupee-challenge-desktop.png"><img src="docs/screenshots/redesign/rupee-challenge-desktop.png" alt="₹1–₹365 challenge on desktop" width="720"></a>
+
+**Saved progress**
+
+Joined challenges show progress. Open one to log contributions, days or reviews as appropriate.
+
+<a href="docs/screenshots/redesign/joined-challenge-phone.png"><img src="docs/screenshots/redesign/joined-challenge-phone.png" alt="Saved progress on phone" width="220"></a> <a href="docs/screenshots/redesign/joined-challenge-desktop.png"><img src="docs/screenshots/redesign/joined-challenge-desktop.png" alt="Saved progress on desktop" width="720"></a>
+
+### Profile and appearance
+
+**Profile preferences**
+
+Set a display name, theme, accent and favorite categories. Choose which dashboard cards appear on mobile. Workspace settings link to financial settings, categories and installation.
+
+<a href="docs/screenshots/redesign/profile-phone.png"><img src="docs/screenshots/redesign/profile-phone.png" alt="Profile preferences on phone" width="220"></a> <a href="docs/screenshots/redesign/profile-desktop.png"><img src="docs/screenshots/redesign/profile-desktop.png" alt="Profile preferences on desktop" width="720"></a>
+
+**Dark theme**
+
+Select Dark and save preferences to apply the theme throughout the app.
+
+<a href="docs/screenshots/redesign/dark-profile-phone.png"><img src="docs/screenshots/redesign/dark-profile-phone.png" alt="Dark theme on phone" width="220"></a> <a href="docs/screenshots/redesign/dark-profile-desktop.png"><img src="docs/screenshots/redesign/dark-profile-desktop.png" alt="Dark theme on desktop" width="720"></a>
+
+**Dark overview**
+
+Cards, navigation and charts follow the selected theme and accent.
+
+<a href="docs/screenshots/redesign/dark-overview-phone.png"><img src="docs/screenshots/redesign/dark-overview-phone.png" alt="Dark overview on phone" width="220"></a> <a href="docs/screenshots/redesign/dark-overview-desktop.png"><img src="docs/screenshots/redesign/dark-overview-desktop.png" alt="Dark overview on desktop" width="720"></a>
+
+**Dark reports**
+
+The calendar and category heatmap remain available in dark mode.
+
+<a href="docs/screenshots/redesign/dark-spending-phone.png"><img src="docs/screenshots/redesign/dark-spending-phone.png" alt="Dark reports on phone" width="220"></a> <a href="docs/screenshots/redesign/dark-spending-desktop.png"><img src="docs/screenshots/redesign/dark-spending-desktop.png" alt="Dark reports on desktop" width="720"></a>
+
+### Sign-in and installation
+
+**Sign in**
+
+Sign in, create an account, recover a password or open the local demo. Configured providers can also be shown. Signed-in data is stored in Supabase.
+
+<a href="docs/screenshots/redesign/sign-in-phone.png"><img src="docs/screenshots/redesign/sign-in-phone.png" alt="Sign in on phone" width="220"></a> <a href="docs/screenshots/redesign/sign-in-desktop.png"><img src="docs/screenshots/redesign/sign-in-desktop.png" alt="Sign in on desktop" width="720"></a>
+
+## How the numbers work
+
+Cash and UPI purchases reduce available cash. Credit purchases reduce the selected account’s available limit. New credit purchases are estimated for the next calendar month, and unpaid bills carry forward. Repayments reduce cash and restore credit. Actual lender billing cycles and minimum payments can differ.
+
+Fixed bills use their usual amount until a payment is logged with a different amount. That actual amount affects the selected payment only. Loan installments and borrowing repayments retain their scheduled amounts. Savings deposits reduce available money once, and the unrecorded part of the savings plan remains reserved.
+
+The demo is stored in the current browser. Signed-in workspaces use Supabase and require an internet connection. Account security supports optional authenticator verification. Use Profile to manage it after signing in. Install CashFlow from Profile or your browser’s install menu when supported.
+
+## Challenge details
+
+- **Rupee savings** lets you mark any amount from ₹1 to ₹365 once.
+- **No-spend days** tracks seven days without optional purchases. The days can be nonconsecutive.
+- **Emergency fund** records contributions toward a target you choose.
+- **Weekly budget review** tracks four distinct weeks of reviewing your spending.
+- **Weekly savings** records a chosen amount once per week for twelve weeks.
+
+## Account and installation
+
+Create an account with email, confirm it using the email link, and sign in. Password recovery is available from the sign-in screen. After signing in, use the account menu or Profile to manage authenticator verification. The local demo does not connect to an account.
+
+Install CashFlow from Profile or the browser’s install menu on supported devices. On iPhone or iPad, use Safari’s Share menu and Add to Home Screen. Installation requires HTTPS or localhost.
+
+See [SECURITY.md](SECURITY.md) for protections and hosting limitations.
 
 ## Production build
 

@@ -138,6 +138,12 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
   const [reference,setReference] = useState(item?.ref_type ? {type:item.ref_type,id:item.ref_id,month:item.ref_month} : preset || null);
   const [expenseDate,setExpenseDate] = useState(item?.date || date || localDate());
   const [expenseAmount,setExpenseAmount] = useState(String(item?.amount || preset?.amount || ''));
+  const [billAmountMode,setBillAmountMode] = useState(() => {
+    const billId = item?.ref_type === 'bill' ? item.ref_id : preset?.type === 'bill' ? preset.id : '';
+    const usual = data?.bills.find(b => b.id === billId)?.amount;
+    return item && billId && Number(item.amount) !== Number(usual) ? 'actual' : 'usual';
+  });
+  const bill = reference?.type === 'bill' ? data?.bills.find(b => b.id === reference.id) : null;
   const [expenseNote,setExpenseNote] = useState(item?.note || preset?.name || '');
   const [unlinked,setUnlinked] = useState(false);
   const obligations = type === 'expense' && data && /^\d{4}-\d{2}/.test(expenseDate)
@@ -181,15 +187,30 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
   }
   return <form onSubmit={submit} className="entry-form">
     {type === 'expense' && <>
-      <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} placeholder="0.00"/></label>
+      {bill && <fieldset className="bill-payment-amount">
+        <legend>Amount for this bill</legend>
+        <div className="segmented" role="group" aria-label="Bill payment amount">
+          <button type="button" aria-pressed={billAmountMode === 'usual'} className={billAmountMode === 'usual' ? 'selected' : ''}
+            onClick={() => {setBillAmountMode('usual');setExpenseAmount(String(bill.amount));}}>
+            Usual · {money(bill.amount,settings.currency,2)}
+          </button>
+          <button type="button" aria-pressed={billAmountMode === 'actual'} className={billAmountMode === 'actual' ? 'selected' : ''}
+            onClick={() => {setBillAmountMode('actual');if (billAmountMode !== 'actual') setExpenseAmount('');}}>
+            Different amount
+          </button>
+        </div>
+        <small className="form-hint">This payment only changes the amount recorded for this month.</small>
+      </fieldset>}
+      <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required readOnly={!!bill && billAmountMode === 'usual'} value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} placeholder="0.00"/></label>
       {(obligations.length > 0 || reference) && <label>Fixed payment <small className="optional">(optional)</small>
         <select value={reference ? reference.type + ':' + reference.id + ':' + reference.month : ''}
           onChange={e => {
             const row = obligations.find(o => o.type + ':' + o.id + ':' + o.month === e.target.value);
             setReference(row || null);
             setUnlinked(!row);
+            setBillAmountMode('usual');
             if (row) {
-              setExpenseAmount(String(row.amount));
+              setExpenseAmount(String(row.type === 'bill' ? data?.bills.find(b => b.id === row.id)?.amount ?? row.amount : row.amount));
               if (row.account) setPayment({method:row.account.type,accountId:row.account.id,loanId:''});
               else setPayment({method:'upi',accountId:'',loanId:''});
             }

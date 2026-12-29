@@ -32,6 +32,9 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
   border-color: var(--purple);
 }
 .entry-form .amount-entry input { min-height: 64px; font-size: 29px; font-weight: 650; letter-spacing: -.03em; }
+.bill-payment-amount { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.bill-payment-amount legend { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
+.bill-payment-amount .segmented button { flex: 1; min-height: 38px; }
 .managed-row .inline-actions { justify-content: end; }
 .managed-row button { min-height: 36px; }
 .managed-row .category-badge { flex: 1; }

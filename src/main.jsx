@@ -148,7 +148,7 @@ function App() {
   async function mutate(table,method,values,id, silent = false) {
     if (table === 'expenses' && method !== 'delete' && values.ref_type) {
       const obligation = monthlyObligations(data,values.ref_month).find(o => o.type === values.ref_type && o.id === values.ref_id);
-      if (!obligation || Number(values.amount) !== obligation.amount ||
+      if (!obligation || (obligation.type !== 'bill' && Number(values.amount) !== obligation.amount) ||
           (obligation.paid && (!obligation.expense || obligation.expense.id !== id)))
         throw new Error('This payment is already recorded or its amount has changed.');
     }

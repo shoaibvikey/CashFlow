@@ -36,7 +36,8 @@ export function monthlyObligations(data, month) {
   }
   return rows.map(row => {
     const expense = (data.expenses || []).find(e => referenceMatches(e,row));
-    return {...row,account:accountFor(row.accountId),expense,paid:!!expense || !!row.legacyPaid};
+    return {...row,amount:row.type === 'bill' && expense ? amount(expense) : row.amount,
+      account:accountFor(row.accountId),expense,paid:!!expense || !!row.legacyPaid};
   });
 }
 export function monthlyCashFlow(data, month) {
