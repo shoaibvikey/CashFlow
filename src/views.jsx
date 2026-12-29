@@ -5,10 +5,11 @@ import { CategoryBadge, Empty, ExpenseDateField, ExpenseList, Modal, PaymentFiel
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
-import { creditUsage, creditSummary, paymentLabel } from './payments';
+import { creditStatements, creditUsage, creditSummary, nextStatementMonth, paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
-import { cashAndUpiUsage, monthlyCashFlow } from './cashflow';
+import { cashAndUpiUsage, monthlyCashFlow, statementCutoff } from './cashflow';
 import { PaymentReminders } from './monthly-workflow';
+import { SavingsTracker } from './savings-tracker';
 
 export const sum = rows => rows.reduce((n, r) => n + Number(r.amount || 0), 0);
 export function loanStatus(loan, month) {
@@ -23,7 +24,7 @@ export function totals(data, month) {
   const spent = sum(expenses);
   const flow = monthlyCashFlow(data,month);
   const salary = flow.income.total;
-  const available = flow.afterFixed - salary * .2;
+  const available = flow.available;
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const groups = data.categories.map(c => ({ ...c, total: sum(expenses.filter(e => e.category_id === c.id)) }))
@@ -214,6 +215,39 @@ function CategoryWaffle({ groups, spent, currency, onOpen, expanded = false, lab
         <p className="muted-copy">No spending recorded.</p>}
     </div>;
 }
+function CashFlowReport({ data, month, flow, navigate, onShift }) {
+  const cash = n => money(n,data.settings.currency,2);
+  const next = nextStatementMonth(month + '-01');
+  const upcoming = creditStatements(data,statementCutoff(month)).flatMap(({account,statements}) =>
+    statements.filter(s => s.month === next && s.remaining > 0).map(s => ({...s,account})));
+  return <section className="panel cash-flow-report">
+    <div className="panel-heading"><h2>Monthly cash flow</h2>
+      <div className="month-nav"><button className="icon-button" aria-label="Previous cash flow month" onClick={() => onShift(-1)}><ChevronLeft size={18}/></button>
+        <small>{monthLabel(month)}</small><button className="icon-button" aria-label="Next cash flow month" onClick={() => onShift(1)}><ChevronRight size={18}/></button></div></div>
+    <div className="cash-report-total"><small>Available after plan</small><strong>{cash(flow.available)}</strong></div>
+    <div className="cash-flow-lines">
+      <span>Salary <b>{cash(flow.income.total)}</b></span>
+      <span>Fixed payments made with cash / UPI <b>− {cash(flow.fixedCashSpent)}</b></span>
+      <span>Other cash / UPI spending <b>− {cash(flow.otherCashSpent)}</b></span>
+      {flow.unclassifiedSpent > 0 && <span>Unclassified expenses <b>− {cash(flow.unclassifiedSpent)}</b></span>}
+      <span>Credit repayments made <b>− {cash(flow.repaid)}</b></span>
+      {flow.legacyPaid > 0 && <span>Previously marked borrowing paid <b>− {cash(flow.legacyPaid)}</b></span>}
+      <span>Unpaid cash commitments <b>− {cash(flow.reserved)}</b></span>
+      <span>Estimated credit bills due <b>− {cash(flow.creditDue)}</b></span>
+      <span><strong>After fixed payments and spending</strong><b>{cash(flow.afterFixed)}</b></span>
+      <span>Saved <b>− {cash(flow.savings.saved)}</b></span>
+      <span>Still planned for savings <b>− {cash(flow.savings.remainingPlan)}</b></span>
+    </div>
+    {flow.statements.length > 0 && <div className="credit-details"><h3>Credit bills due</h3>
+      {flow.statements.map(s => <p key={s.account.id + s.month}>{s.account.name} · {monthLabel(s.month)}{s.month < month ? ' (overdue)' : ''} <b>{cash(s.remaining)}</b></p>)}
+    </div>}
+    {upcoming.length > 0 && <div className="credit-details"><h3>Estimated bills · {monthLabel(next)}</h3>
+      {upcoming.map(s => <p key={s.account.id}>{s.account.name} <b>{cash(s.remaining)}</b></p>)}
+    </div>}
+    <button className="text-button" onClick={() => navigate('Purchasing power')}>Manage credit repayments <ChevronRight size={16}/></button>
+    <p className="form-hint">Credit bills use the next calendar month as an estimate. Repayments apply to the oldest debt first.</p>
+  </section>;
+}
 function CashReport({ data, month }) {
   const usage = cashAndUpiUsage(data,month), cash = n => money(n,data.settings.currency,2);
   return <section className="panel cash-report" aria-label={'Cash used in ' + monthLabel(month)}>
@@ -254,7 +288,7 @@ function CreditReport({ data, month, navigate }) {
     <p className="form-hint">Usage is for the selected month. Available credit reflects recorded balances today.</p>
   </section>;
 }
-export function Reports({ data, onAction, navigate }) {
+export function Reports({ data, onAction, navigate, saveSettings, busy }) {
   const [month,setMonth] = useState(localDate().slice(0,7)), [selected,setSelected] = useState('');
   const [showBreakdown,setShowBreakdown] = useState(false);
   const closeDay = useCallback(() => setSelected(''), []);
@@ -275,6 +309,8 @@ export function Reports({ data, onAction, navigate }) {
   return <>
     <div className="page-heading reports-heading"><h1>Reports</h1>
       <button className="secondary" onClick={() => onAction('settings')}><Settings2 size={17}/> Spending limit</button></div>
+    <CashFlowReport data={data} month={month} flow={t.flow} navigate={navigate} onShift={changeMonth}/>
+    <SavingsTracker data={data} month={month} saveSettings={saveSettings} busy={busy}/>
     <div className="reports-content">
       <div className="reports-layout">
         <section className="panel report-summary" aria-label={monthLabel(month) + ' summary'}>
@@ -325,7 +361,7 @@ export function Reports({ data, onAction, navigate }) {
     </Modal>}
   </>;
 }
-export function FixedBills({ data, onAction, saveSettings, busy }) {
+export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   const [tab,setTab] = useState('bills'), [selectedLoan,setSelectedLoan] = useState(null);
   const loan = data.loans.find(l => l.id === selectedLoan);
@@ -333,7 +369,7 @@ export function FixedBills({ data, onAction, saveSettings, busy }) {
   return <>
     <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
     <PaymentReminders data={data} onIncome={() => onAction('income')}
-      onPay={row => onAction('expense',null,localDate(),row)}/>
+      onPay={row => onAction('expense',null,localDate(),row)} onCredit={() => navigate('Purchasing power')}/>
     <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Bills this month" value={money(sum(t.dueBills),currency)} detail={t.dueBills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
       <Metric icon={HandCoins} tone="teal" label="Borrowed money this month" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
@@ -370,7 +406,7 @@ export function FixedBills({ data, onAction, saveSettings, busy }) {
     </Modal>}
   </>;
 }
-export function Budget({ data, onAction, saveSettings, busy }) {
+export function Budget({ data, onAction, saveSettings, busy, navigate }) {
   const currency = data.settings.currency, t = totals(data,localDate().slice(0,7));
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
@@ -392,12 +428,14 @@ export function Budget({ data, onAction, saveSettings, busy }) {
       <div className="budget-buckets">{buckets.map(([name,ratio,color]) => <div key={name}><span className="legend-dot" style={{background:color}}/><small>{name} · {ratio*100}%</small><strong>{money(t.salary*ratio,currency)}</strong></div>)}</div>
     </section>
     <section className="panel"><div className="panel-heading"><div><h2>Action plan</h2></div><Sparkles size={22}/></div>
-      <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Set aside ' + money(t.salary*.2,currency) + ' for savings each month.' : 'Set your monthly income in financial settings to calculate your budget.'}</p></div>
+      <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Remaining savings plan · ' + money(t.flow.savings.remainingPlan,currency) : 'Set your monthly income to calculate your budget.'}</p></div>
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>Safe to spend today · {money(t.safe,currency,2)}. Calculated after savings, commitments and spending.</p></div>}
       {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
     </section>
     </div>
-    <PaymentReminders data={data} onIncome={() => onAction('income')} onPay={row => onAction('expense',null,localDate(),row)}/>
+    <PaymentReminders data={data} onIncome={() => onAction('income')} onPay={row => onAction('expense',null,localDate(),row)}
+      onCredit={() => navigate('Purchasing power')}/>
+    <SavingsTracker data={data} month={localDate().slice(0,7)} saveSettings={saveSettings} busy={busy}/>
     <Goals data={data} saveSettings={saveSettings} busy={busy}/>
   </>;
 }

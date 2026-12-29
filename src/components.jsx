@@ -138,8 +138,13 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
   const [reference,setReference] = useState(item?.ref_type ? {type:item.ref_type,id:item.ref_id,month:item.ref_month} : preset || null);
   const [expenseDate,setExpenseDate] = useState(item?.date || date || localDate());
   const [expenseAmount,setExpenseAmount] = useState(String(item?.amount || preset?.amount || ''));
+  const [expenseNote,setExpenseNote] = useState(item?.note || preset?.name || '');
+  const [unlinked,setUnlinked] = useState(false);
   const obligations = type === 'expense' && data && /^\d{4}-\d{2}/.test(expenseDate)
     ? monthlyObligations(data,expenseDate.slice(0,7)).filter(o => !o.paid || (item && o.expense?.id === item.id)) : [];
+  const matches = !reference && !unlinked && expenseNote.trim() ? obligations.filter(o =>
+    o.name?.trim().toLowerCase() === expenseNote.trim().toLowerCase() && Number(o.amount) === Number(expenseAmount)) : [];
+  const suggestedReference = matches.length === 1 ? matches[0] : null;
   const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
   const suggested = [...active].sort((a,b) => {
     const rank = c => {
@@ -165,8 +170,9 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
         loanCreditAccount(data,l.id) === payment.accountId && loanInMonth(l,expenseDate.slice(0,7))) ? payment.loanId : '';
       const loan = data?.loans.find(l => l.id === values.loan_id);
       if (loan && Number(values.amount) !== Number(loan.amount)) {setError('Enter the monthly EMI amount to link this installment.'); return;}
-      if (reference) {
-        values.ref_type = reference.type; values.ref_id = reference.id; values.ref_month = reference.month;
+      const linked = reference || (!payment.loanId && suggestedReference);
+      if (linked) {
+        values.ref_type = linked.type; values.ref_id = linked.id; values.ref_month = linked.month;
       }
     }
     if ('name' in values && !values.name) { setError('Enter a name.'); return; }
@@ -181,6 +187,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
           onChange={e => {
             const row = obligations.find(o => o.type + ':' + o.id + ':' + o.month === e.target.value);
             setReference(row || null);
+            setUnlinked(!row);
             if (row) {
               setExpenseAmount(String(row.amount));
               if (row.account) setPayment({method:row.account.type,accountId:row.account.id,loanId:''});
@@ -206,7 +213,9 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
     {type === 'expense' && <>
       <ExpenseDateField value={expenseDate} onChange={setExpenseDate}/>
       <PaymentFields preferences={preferences} value={payment} onChange={setPayment} data={data} date={expenseDate} expenseId={item?.id} hideLoanLink={!!reference}/>
-      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={100} defaultValue={item?.note || preset?.name || ''} placeholder="What was this for?"/></label>
+      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={100} value={expenseNote} onChange={e => setExpenseNote(e.target.value)} placeholder="What was this for?"/></label>
+      {suggestedReference && !payment.loanId && <p className="form-hint">This will also mark {suggestedReference.name} as paid.
+        <button type="button" className="text-button" onClick={() => setUnlinked(true)}>Keep as regular expense</button></p>}
     </>}
     {type === 'bill' && <datalist id="bill-suggestions">{['YouTube Premium','Netflix','Rent','Internet','Electricity'].map(name => <option key={name} value={name}/>)}</datalist>}
     {type === 'bill' && <>

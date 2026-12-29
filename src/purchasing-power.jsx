@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { CreditCard, HandCoins, Plus, WalletCards } from 'lucide-react';
 import { ConfirmAction, Empty, Modal, money } from './components';
-import { id, localDate, displayDate } from './data';
-import { creditSummary, loanCreditAccount } from './payments';
+import { id, localDate, displayDate, monthLabel } from './data';
+import { creditStatements, creditSummary, loanCreditAccount } from './payments';
 
 export function PurchasingPower({ data, saveSettings, busy }) {
   const prefs = data.settings.preferences || {}, currency = data.settings.currency;
   const accounts = creditSummary(data);
+  const statements = creditStatements(data);
   const repayments = Array.isArray(prefs.creditRepayments) ? prefs.creditRepayments : [];
   const [modal,setModal] = useState(null), [error,setError] = useState('');
   const close = useCallback(() => { setModal(null); setError(''); },[]);
@@ -24,12 +25,14 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     if (!name || !Number.isFinite(limit) || limit <= 0 || limit > 999999999999 ||
         !Number.isFinite(openingBalance) || openingBalance < 0 || openingBalance > 999999999999 ||
         !['credit','later','line'].includes(type)) {setError('Enter a valid name, limit and opening balance.');return;}
-    const account = {id:selected?.id || id(),name,type,limit,openingBalance};
+    const openingDueMonth = String(f.get('openingDueMonth') || '');
+    const account = {id:selected?.id || id(),name,type,limit,openingBalance,openingDueMonth};
     persist({creditAccounts:selected ? accounts.map(a => a.id === selected.id ? account : a).map(cleanAccount) : [...accounts.map(cleanAccount),account]},
       {type:'detail',accountId:account.id});
   }
   function cleanAccount(a) {
-    return {id:a.id,name:a.name,type:a.type,limit:Number(a.limit),openingBalance:Number(a.openingBalance || 0)};
+    return {id:a.id,name:a.name,type:a.type,limit:Number(a.limit),openingBalance:Number(a.openingBalance || 0),
+      openingDueMonth:a.openingDueMonth || ''};
   }
   function saveRepayment(e) {
     e.preventDefault();
@@ -67,6 +70,8 @@ export function PurchasingPower({ data, saveSettings, busy }) {
         {linked && <input type="hidden" name="type" value={selected.type}/>}
         <label>Credit limit<input type="number" name="limit" min="0.01" max="999999999999" step="0.01" required defaultValue={selected?.limit || ''}/></label>
         <label>Opening balance<input type="number" name="openingBalance" min="0" max="999999999999" step="0.01" required defaultValue={selected?.openingBalance || 0}/></label>
+        <label>Opening balance due month <small className="optional">(optional)</small>
+          <input type="month" name="openingDueMonth" defaultValue={selected?.openingDueMonth || ''}/></label>
         <p className="form-hint">Opening balance is debt from before you started tracking this account.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions edit-actions">
@@ -80,6 +85,11 @@ export function PurchasingPower({ data, saveSettings, busy }) {
         <div className="credit-details"><p>Limit <b>{cash(selected.limit)}</b></p><p>Outstanding <b>{cash(selected.balance)}</b></p>
           <p>Linked spending <b>{cash(selected.spent)}</b></p><p>Logged EMIs <b>{cash(selected.emi)}</b></p>
           <p>Repaid <b>{cash(selected.paid)}</b></p></div>
+        <div className="credit-details"><h3>Estimated bills</h3>
+          {(statements.find(s => s.account.id === selected.id)?.statements || []).filter(s => s.remaining > 0).map(s =>
+            <p key={s.month}>{s.month ? monthLabel(s.month) : 'Opening balance · no due month'} <b>{cash(s.remaining)}</b></p>)}
+          <small className="form-hint">New purchases are estimated for the next calendar month. Check your lender’s statement for actual terms.</small>
+        </div>
         {selected.balance > Number(selected.limit) && <p className="form-error">Outstanding exceeds the credit limit by {cash(selected.balance-Number(selected.limit))}.</p>}
         <div className="modal-actions"><button className="secondary" onClick={() => open('account',selected.id)}>Edit account</button>
           <button className="primary" disabled={selected.balance <= 0} onClick={() => open('repayment',selected.id)}>Record repayment</button></div>

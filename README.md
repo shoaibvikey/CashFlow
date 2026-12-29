@@ -222,7 +222,13 @@ In the salary prompt, choose whether you work shifts. Shift workers enter the to
 
 Overview, Budget and Fixed bills show monthly payment reminders. Use Log payment to record a bill, EMI or borrowing repayment and choose its actual payment method. You can also link an expense to a fixed payment in the expense form. A linked payment marks the reminder paid.
 
-Cash and UPI expenses reduce the cash balance. Credit purchases reduce the selected credit account's available limit. Recording a credit repayment reduces cash and restores credit. The monthly cash summary reserves unpaid cash commitments and shows the amount left after fixed payments. The spending budget also reserves 20% for savings.
+An expense with an exact matching name and amount is suggested as a fixed payment when there is one matching unpaid item. You can keep it as a regular expense instead.
+
+Cash and UPI expenses reduce the cash balance. Credit purchases reduce the selected credit account's available limit. Recording a credit repayment reduces cash and restores credit.
+
+Reports shows salary, paid and pending fixed expenses, cash spending, credit repayments, estimated credit bills and savings. Purchases on a linked credit card, pay-later account or credit line are estimated as a bill for the next calendar month. Unpaid bills carry forward, and repayments are applied to the oldest debt first. Set an opening balance due month when adding existing debt. Actual lender billing cycles and minimum payments may differ.
+
+Set a monthly savings plan in Reports or Budget and record savings deposits there. The default suggestion is 20% of salary and can be changed to any amount, including zero. Recorded savings reduce available money once. Any remaining plan is reserved separately. A deposit can also update a selected savings goal.
 
 Reports shows Cash used as the sum of cash and UPI expenses for the selected month, with each method shown separately. Credit purchases and credit repayments are excluded from this expense breakdown.
 

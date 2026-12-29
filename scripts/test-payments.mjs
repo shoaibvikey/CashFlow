@@ -65,3 +65,32 @@ const { cashAndUpiUsage } = await import('../src/cashflow.js');
 assert.deepEqual(cashAndUpiUsage(data,'2026-02'),{cash:500,upi:1000,total:1500});
 assert.deepEqual(cashAndUpiUsage(data,'2026-03'),{cash:0,upi:0,total:0});
 console.log('Cash and UPI report tests passed');
+
+const statementData = {
+  settings:{salary:50000,preferences:{
+    creditAccounts:[{id:'later',type:'later',limit:20000,openingBalance:0}],
+    creditRepayments:[{accountId:'later',amount:1000,date:'2026-02-10'}],
+    savingsPlans:{'2026-02':5000},savingsEntries:[{id:'save',amount:2000,date:'2026-02-12'}]
+  }},
+  bills:[{id:'rent',name:'Rent',amount:10000},{id:'pending',name:'Internet',amount:500}],
+  loans:[],
+  expenses:[
+    {payment_method:'upi',ref_type:'bill',ref_id:'rent',ref_month:'2026-02',amount:10000,date:'2026-02-02'},
+    {payment_method:'later',payment_account_id:'later',amount:2000,date:'2026-01-15'},
+    {payment_method:'later',payment_account_id:'later',amount:3000,date:'2026-02-08'}
+  ]
+};
+const feb = monthlyCashFlow(statementData,'2026-02');
+assert.equal(feb.creditDue,1000);
+assert.equal(feb.reserved,500);
+assert.equal(feb.fixedCashSpent,10000);
+assert.equal(feb.savings.saved,2000);
+assert.equal(feb.savings.remainingPlan,3000);
+assert.equal(feb.available,32500);
+const march = monthlyCashFlow(statementData,'2026-03');
+assert.equal(march.creditDue,4000);
+assert.equal(march.statements.length,2);
+assert.equal(march.statements.find(s => s.month === '2026-03').remaining,3000);
+const { nextStatementMonth } = await import('../src/payments.js');
+assert.equal(nextStatementMonth('2026-12-31'),'2027-01');
+console.log('Cash flow, savings and statement rollover tests passed');

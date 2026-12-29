@@ -299,3 +299,8 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .cash-report-total small { color: var(--muted); }
 .cash-report-total strong { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.04em; }
 .cash-report .cash-flow-lines > span { border-top: 1px solid var(--line); padding-top: 9px; }
+.cash-flow-report, .savings-report { margin-bottom: 18px; }
+.cash-flow-report .panel-heading { flex-wrap: wrap; }
+.cash-flow-report .cash-flow-lines > span { border: 0; padding: 0; }
+.cash-flow-report .cash-flow-lines > span:has(strong) { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; }
+.savings-entry { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 12px 0; border-top: 1px solid var(--line); }

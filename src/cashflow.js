@@ -1,5 +1,5 @@
-import { billDueInMonth, billSchedule, loanProgress, monthIndex } from './schedules.js';
-import { isCreditMethod, loanCreditAccount } from './payments.js';
+import { billDueInMonth, loanProgress } from './schedules.js';
+import { creditStatements, isCreditMethod, loanCreditAccount } from './payments.js';
 
 const amount = row => Number(row?.amount) || 0;
 export function incomeForMonth(data, month) {
@@ -50,8 +50,32 @@ export function monthlyCashFlow(data, month) {
   const legacyPaid = obligations.filter(o => o.legacyPaid && !o.expense && !o.account).reduce((n,o) => n+o.amount,0);
   const reserved = obligations.filter(o => !o.paid && !o.account).reduce((n,o) => n+o.amount,0);
   const cashRemaining = income.total-cashSpent-repaid-legacyPaid;
+  const cutoff = statementCutoff(month);
+  const statements = creditStatements(data,cutoff).flatMap(({account,statements}) =>
+    statements.filter(s => s.month && s.month <= month && s.remaining > 0).map(s => ({...s,account})));
+  const creditDue = statements.reduce((n,s) => n+s.remaining,0);
+  const savings = savingsForMonth(data,month,income.total);
+  const fixedCashSpent = cashExpenses.filter(e => e.ref_type || e.loan_id).reduce((n,e) => n+amount(e),0);
+  const unclassifiedSpent = cashExpenses.filter(e => !e.payment_method && !e.ref_type && !e.loan_id).reduce((n,e) => n+amount(e),0);
+  const afterFixed = cashRemaining-reserved-creditDue;
   return {income,obligations,cashExpenses,cashSpent,repaid,repayments,legacyPaid,reserved,cashRemaining,
-    afterFixed:cashRemaining-reserved};
+    fixedCashSpent,unclassifiedSpent,otherCashSpent:cashSpent-fixedCashSpent-unclassifiedSpent,statements,creditDue,savings,afterFixed,
+    afterSavings:afterFixed-savings.saved,available:afterFixed-savings.saved-savings.remainingPlan};
+}
+export function statementCutoff(month) {
+  const now = new Date();
+  const today = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+  const [year,number] = month.split('-').map(Number);
+  const monthEnd = month + '-' + String(new Date(year,number,0).getDate()).padStart(2,'0');
+  return monthEnd < today ? monthEnd : today;
+}
+export function savingsForMonth(data, month, income = incomeForMonth(data,month).total) {
+  const prefs = data.settings?.preferences || {};
+  const customPlan = Object.prototype.hasOwnProperty.call(prefs.savingsPlans || {},month);
+  const planned = Math.max(0,Number(prefs.savingsPlans?.[month] ?? Math.round(income*20)/100) || 0);
+  const entries = (prefs.savingsEntries || []).filter(e => e.date?.slice(0,7) === month);
+  const saved = entries.reduce((n,e) => n+amount(e),0);
+  return {planned,saved,entries,customPlan,remainingPlan:Math.max(0,planned-saved)};
 }
 export function cashAndUpiUsage(data, month) {
   const rows = (data.expenses || []).filter(e => e.date?.slice(0,7) === month);

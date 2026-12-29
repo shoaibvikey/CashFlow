@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, CalendarDays } from 'lucide-react';
 import { Modal, money } from './components';
-import { incomeForMonth, monthlyObligations } from './cashflow';
+import { incomeForMonth, monthlyCashFlow, monthlyObligations } from './cashflow';
 import { localDate, monthLabel } from './data';
 
 export function IncomeCheckIn({ data, onClose, onSave, busy }) {
@@ -40,8 +40,9 @@ export function IncomeCheckIn({ data, onClose, onSave, busy }) {
     </form>
   </Modal>;
 }
-export function PaymentReminders({ data, onPay, onIncome }) {
+export function PaymentReminders({ data, onPay, onIncome, onCredit }) {
   const month = localDate().slice(0,7), rows = monthlyObligations(data,month);
+  const creditDue = monthlyCashFlow(data,month).statements;
   const paid = rows.filter(r => r.paid).length;
   return <section className="panel payment-reminders">
     <div className="panel-heading"><h2>Payments this month</h2><small>{paid} of {rows.length} paid</small></div>
@@ -52,5 +53,11 @@ export function PaymentReminders({ data, onPay, onIncome }) {
       <b>{money(row.amount,data.settings.currency,2)}</b>
       {!row.paid && <button className="secondary" onClick={() => onPay(row)}>Log payment</button>}
     </div>) : <p className="muted-copy">No fixed payments scheduled this month.</p>}
+    {creditDue.length > 0 && <div className="credit-details"><h3>Estimated credit bills due</h3>
+      {creditDue.map(s => <div className="reminder-row" key={s.account.id + s.month}>
+        <span className="item-copy"><strong>{s.account.name}</strong><small>{monthLabel(s.month)}</small></span>
+        <b>{money(s.remaining,data.settings.currency,2)}</b><button className="secondary" onClick={onCredit}>Manage</button>
+      </div>)}
+    </div>}
   </section>;
 }

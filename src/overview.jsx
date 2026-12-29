@@ -31,7 +31,7 @@ function upcomingPayments(data, today) {
 function Balance({ summary, currency, today, onAction }) {
   const [hidden, setHidden] = useState(false);
   const {available, salary} = summary;
-  const used = salary ? Math.max(0,(salary * .8 - available) / (salary * .8) * 100) : 0;
+  const used = salary ? Math.max(0,(salary - available) / salary * 100) : 0;
   return <section className="balance" aria-label="Monthly balance">
     <svg className="balance-lines" viewBox="0 0 480 260" preserveAspectRatio="none" aria-hidden="true">
       {Array.from({length: 27}, (_,i) => <path key={i}
@@ -49,7 +49,7 @@ function Balance({ summary, currency, today, onAction }) {
       {salary > 0 ? <>
         <div><span>Monthly budget used</span><b>{Math.round(used)}%</b></div>
         <div className="balance-track"><span style={{ width: Math.min(100, used)+'%' }}/></div>
-        <small>After bills, spending and 20% savings</small>
+        <small>After bills, spending and planned savings</small>
       </> : <button className="income-link" onClick={() => onAction('income')}>Set monthly income <ArrowUpRight size={16}/></button>}
     </div>
   </section>;
@@ -173,13 +173,16 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
           <span>Cash / UPI spending <b>− {money(t.flow.cashSpent,currency,2)}</b></span>
           <span>Credit repayments <b>− {money(t.flow.repaid,currency,2)}</b></span>
           <span>Unpaid cash commitments <b>− {money(t.flow.reserved,currency,2)}</b></span>
+          <span>Estimated credit bills due <b>− {money(t.flow.creditDue,currency,2)}</b></span>
           {t.flow.legacyPaid > 0 && <span>Previously marked borrowing paid <b>− {money(t.flow.legacyPaid,currency,2)}</b></span>}
           <span><strong>After fixed payments</strong><b>{money(t.flow.afterFixed,currency,2)}</b></span>
+          <span>Saved <b>− {money(t.flow.savings.saved,currency,2)}</b></span>
+          <span>Still planned for savings <b>− {money(t.flow.savings.remainingPlan,currency,2)}</b></span>
         </div>
         <small className="muted-copy">Credit purchases use their account limit. Cash flow changes when you repay them.</small>
       </section>
       <PaymentReminders data={data} onIncome={() => onAction('income')}
-        onPay={row => onAction('expense',null,today,row)}/>
+        onPay={row => onAction('expense',null,today,row)} onCredit={() => navigate('Purchasing power')}/>
       <section className={'panel today-strip phone-only' + (longAmounts ? ' long-amounts' : '')}>
         <div><small>Spent today</small><strong>{spentToday}</strong></div>
         <button onClick={() => onAction('settings')}>

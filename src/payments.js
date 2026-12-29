@@ -74,3 +74,33 @@ export function creditSummary(data, through = currentDay()) {
     return {...a,spent,emi,paid,balance,available:Math.max(0,Number(a.limit)-balance)};
   });
 }
+
+export function nextStatementMonth(date) {
+  const [year,month] = String(date || '').slice(0,7).split('-').map(Number);
+  if (!year || month < 1 || month > 12) return '';
+  const next = new Date(year,month,1);
+  return next.getFullYear() + '-' + String(next.getMonth()+1).padStart(2,'0');
+}
+// Monthly estimates use the next calendar month and apply repayments to the oldest debt first.
+export function creditStatements(data, through = currentDay()) {
+  const prefs = data.settings?.preferences || {};
+  return (prefs.creditAccounts || []).map(account => {
+    const charges = [];
+    const opening = Number(account.openingBalance) || 0;
+    if (opening > 0) charges.push({month:account.openingDueMonth || '',amount:opening,opening:true});
+    const expenses = (data.expenses || []).filter(e => e.payment_account_id === account.id &&
+      e.payment_method === account.type && e.date <= through).sort((a,b) => a.date.localeCompare(b.date));
+    for (const expense of expenses) charges.push({month:nextStatementMonth(expense.date),amount:Number(expense.amount) || 0});
+    let paid = (prefs.creditRepayments || []).filter(r => r.accountId === account.id && r.date <= through)
+      .reduce((n,r) => n+(Number(r.amount) || 0),0);
+    const grouped = new Map();
+    for (const charge of charges) {
+      const applied = Math.min(paid,charge.amount);
+      paid -= applied;
+      const row = grouped.get(charge.month) || {month:charge.month,amount:0,paid:0,remaining:0};
+      row.amount += charge.amount; row.paid += applied; row.remaining += charge.amount-applied;
+      grouped.set(charge.month,row);
+    }
+    return {account,statements:[...grouped.values()].sort((a,b) => a.month.localeCompare(b.month))};
+  });
+}

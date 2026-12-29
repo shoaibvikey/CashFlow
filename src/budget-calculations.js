@@ -18,5 +18,6 @@ export function spendingLimitForDay(data, date, existingFlow) {
   const flow = existingFlow || monthlyCashFlow(data,month);
   const earlierSpending = flow.cashExpenses.filter(e => e.date < date).reduce((n,e) => n+Number(e.amount),0);
   const earlierRepayments = flow.repayments.filter(r => r.date < date).reduce((n,r) => n+Number(r.amount),0);
-  return Math.max(0, (flow.income.total * .8 - flow.reserved - flow.legacyPaid - earlierSpending - earlierRepayments) / Math.max(1,daysInMonth - day + 1));
+  return Math.max(0, (flow.income.total - flow.reserved - flow.creditDue - flow.savings.saved -
+    flow.savings.remainingPlan - flow.legacyPaid - earlierSpending - earlierRepayments) / Math.max(1,daysInMonth - day + 1));
 }
