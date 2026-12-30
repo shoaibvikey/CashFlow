@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CalendarDays, ChevronRight, Ellipsis, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, Trophy, WalletCards, Wallet } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, Trophy, WalletCards, Wallet } from 'lucide-react';
 import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
@@ -143,6 +143,7 @@ function Breakdown({groups, spent, currency, navigate}) {
 
 export function Overview({ data, onAction, navigate, name, preferences }) {
   const today = localDate(), currency = data.settings.currency;
+  const initials = (name || 'Account').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0].toUpperCase()).join('') || 'A';
   const t = totals(data,today.slice(0,7));
   const daily = sum(t.flow.cashExpenses.filter(e => e.date === today)) + sum(t.flow.repayments.filter(e => e.date === today));
   const limit = spendingLimitForDay(data,today,t.flow);
@@ -161,7 +162,7 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
         <time dateTime={today}>{displayDate(today,{weekday:'long', day:'numeric',month:'long'})}</time></div>
       <div className="overview-actions">
         <time className="desktop-only" dateTime={today}><CalendarDays size={16}/>{displayDate(today,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time>
-        <button className="secondary home-settings-button" aria-label="Settings" onClick={() => navigate('Settings')}><Ellipsis size={20}/><span>Settings</span></button>
+        <button className="avatar home-settings-button" aria-label="Open settings" title="Settings" onClick={() => navigate('Settings')}>{initials}</button>
       </div>
     </div>
     <div className="dashboard">

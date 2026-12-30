@@ -4,7 +4,7 @@
   gap: 8px;
 }
 .overview-actions { gap: 22px; }
-.home-settings-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.home-settings-button { width: 44px; height: 44px; font-size: 15px; border: 1px solid color-mix(in srgb,var(--purple) 18%,transparent); }
 .overview-actions time, .mobile-greeting time { color: var(--muted); font-size: 13px; font-weight: 520; }
 .dashboard { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: var(--gap); }
 .dashboard > section { grid-column: span 6; }
