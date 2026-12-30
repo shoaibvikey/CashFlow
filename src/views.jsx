@@ -6,7 +6,7 @@ import { Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
-import { creditStatements, creditUsage, creditSummary, nextStatementMonth, paymentLabel, loanFunding, fundedLoanBalances } from './payments';
+import { creditStatements, creditUsage, creditSummary, nextStatementMonth, paymentLabel } from './payments';
 import { billDueInMonth, billSchedule, frequencies, loanProgress } from './schedules';
 import { cashAndUpiUsage, monthlyCashFlow, statementCutoff } from './cashflow';
 import { PaymentReminders } from './monthly-workflow';
@@ -375,11 +375,6 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
     </section>}
     {loan && <Modal title={loan.name} onClose={() => setSelectedLoan(null)}>
       <div className="daily-total"><small>Monthly installment</small><strong>{money(loan.amount,currency,2)}</strong></div>
-      {loanFunding(data,loan.id) && <div className="credit-details">
-        <p>Loan source <b>{data.settings.preferences?.creditAccounts?.find(a => a.id === loanFunding(data,loan.id).accountId)?.name || 'Credit account'}</b></p>
-        <p>Original amount <b>{money(loanFunding(data,loan.id).principal,currency,2)}</b></p>
-        <p>Remaining blocked <b>{money(fundedLoanBalances(data).find(l => l.loanId === loan.id)?.remaining || 0,currency,2)}</b></p>
-      </div>}
       <div className="loan-progress"><div><strong>{progress.completed} of {progress.total} installments</strong><span>{progress.status}</span></div>
         <progress value={progress.completed} max={progress.total || 1}/>
         <p>{progress.remaining} remaining</p><small>First installment · {monthLabel(loan.start_date.slice(0,7))}</small>

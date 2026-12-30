@@ -35,20 +35,12 @@ export function encodeExpense(values) {
 export function loanCreditAccount(data, loanId) {
   return data.settings?.preferences?.loanCreditAccounts?.[loanId] || '';
 }
-export function loanFunding(data, loanId) {
-  return data.settings?.preferences?.loanFunding?.[loanId] || null;
-}
-// Allocate principal evenly across installments. Only recorded payments release the reservation.
-export function fundedLoanBalances(data, through = currentDay()) {
-  return (data.loans || []).flatMap(loan => {
-    const funding = loanFunding(data,loan.id), principal = Number(funding?.principal);
-    if (!funding?.accountId || !Number.isFinite(principal) || principal <= 0 || Number(loan.installments) <= 0) return [];
-    const months = new Set((data.expenses || []).filter(e => e.date <= through &&
-      (e.loan_id === loan.id || (e.ref_type === 'loan' && e.ref_id === loan.id)))
-      .map(e => e.ref_type === 'loan' ? e.ref_month : e.date.slice(0,7)));
-    const remaining = Math.max(0,Math.round(principal * (1-Math.min(1,months.size / Number(loan.installments))) * 100)/100);
-    return [{loanId:loan.id,accountId:funding.accountId,principal,remaining}];
-  });
+// An edited historical installment may retain its original account after the default changes.
+export function canUseLoanAccount(data, loanId, accountId, expenseId, date) {
+  if (!accountId) return false;
+  if (loanCreditAccount(data,loanId) === accountId) return true;
+  return !!expenseId && (data.expenses || []).some(e => e.id === expenseId &&
+    e.loan_id === loanId && e.payment_account_id === accountId && e.date?.slice(0,7) === date?.slice(0,7));
 }
 export function loanInMonth(loan, month) {
   const first = loan.start_date?.slice(0,7);
@@ -79,16 +71,14 @@ export function creditSummary(data, through = currentDay()) {
   const prefs = data.settings?.preferences || {};
   const accounts = Array.isArray(prefs.creditAccounts) ? prefs.creditAccounts : [];
   const repayments = Array.isArray(prefs.creditRepayments) ? prefs.creditRepayments : [];
-  const funded = fundedLoanBalances(data,through);
   return accounts.map(a => {
     const rows = data.expenses.filter(e => e.date <= through && e.payment_account_id === a.id && e.payment_method === a.type);
     const spent = rows.filter(e => !isLinkedEMI(e))
       .reduce((n,e) => n + Number(e.amount),0);
     const emi = rows.filter(isLinkedEMI).reduce((n,e) => n + Number(e.amount),0);
     const paid = repayments.filter(r => r.accountId === a.id && r.date <= through).reduce((n,r) => n + Number(r.amount),0);
-    const loanBlocked = funded.filter(l => l.accountId === a.id).reduce((n,l) => n+l.remaining,0);
-    const balance = Math.max(0,Number(a.openingBalance || 0) + spent + emi + loanBlocked - paid);
-    return {...a,spent,emi,paid,loanBlocked,balance,available:Math.max(0,Number(a.limit)-balance)};
+    const balance = Math.max(0,Number(a.openingBalance || 0) + spent + emi - paid);
+    return {...a,spent,emi,paid,balance,available:Math.max(0,Number(a.limit)-balance)};
   });
 }
 

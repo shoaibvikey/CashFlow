@@ -2,13 +2,12 @@ import React, { useCallback, useState } from 'react';
 import { CreditCard, HandCoins, Plus, WalletCards } from 'lucide-react';
 import { ConfirmAction, Empty, Modal, OptionalMark, money } from './components';
 import { id, localDate, displayDate, monthLabel } from './data';
-import { creditStatements, creditSummary, loanCreditAccount, loanFunding, fundedLoanBalances } from './payments';
+import { creditStatements, creditSummary, loanCreditAccount } from './payments';
 
 export function PurchasingPower({ data, saveSettings, busy }) {
   const prefs = data.settings.preferences || {}, currency = data.settings.currency;
   const accounts = creditSummary(data);
   const statements = creditStatements(data);
-  const funded = fundedLoanBalances(data);
   const repayments = Array.isArray(prefs.creditRepayments) ? prefs.creditRepayments : [];
   const [modal,setModal] = useState(null), [error,setError] = useState('');
   const close = useCallback(() => { setModal(null); setError(''); },[]);
@@ -44,7 +43,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     persist({creditRepayments:[...repayments,{id:id(),accountId:selected.id,amount,date}]},{type:'detail',accountId:selected.id});
   }
   const linked = selected && (data.expenses.some(e => e.payment_account_id === selected.id) ||
-    repayments.some(r => r.accountId === selected.id) || data.loans.some(l => loanCreditAccount(data,l.id) === selected.id || loanFunding(data,l.id)?.accountId === selected.id) ||
+    repayments.some(r => r.accountId === selected.id) || data.loans.some(l => loanCreditAccount(data,l.id) === selected.id) ||
     data.bills.some(b => prefs.billCreditAccounts?.[b.id] === selected.id));
   return <>
     <div className="page-heading"><h1><span className="desktop-only">Purchasing power</span><span className="phone-only">Credit</span></h1>
@@ -73,7 +72,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
         <label>Opening balance<input type="number" name="openingBalance" min="0" max="999999999999" step="0.01" required defaultValue={selected?.openingBalance || 0}/></label>
         <label><span>Opening balance due month <OptionalMark/></span>
           <input type="month" name="openingDueMonth" defaultValue={selected?.openingDueMonth || ''}/></label>
-        <p className="form-hint">Opening balance is earlier debt. Exclude loans you have added with a credit source to avoid counting them twice.</p>
+        <p className="form-hint">Opening balance is debt from before you started tracking this account.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions edit-actions">
           {selected && <button type="button" className="danger-outline" disabled={busy || linked} onClick={() => open('delete',selected.id)}>Delete</button>}
@@ -85,13 +84,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
         <div className="daily-total"><small>Available credit</small><strong>{cash(selected.available)}</strong></div>
         <div className="credit-details"><p>Limit <b>{cash(selected.limit)}</b></p><p>Outstanding <b>{cash(selected.balance)}</b></p>
           <p>Linked spending <b>{cash(selected.spent)}</b></p><p>Logged EMIs <b>{cash(selected.emi)}</b></p>
-          <p>Blocked for loans <b>{cash(selected.loanBlocked)}</b></p>
           <p>Repaid <b>{cash(selected.paid)}</b></p></div>
-        {funded.some(l => l.accountId === selected.id) && <div className="credit-details"><h3>Loan balances</h3>
-          {funded.filter(l => l.accountId === selected.id).map(l => <p key={l.loanId}>
-            {data.loans.find(loan => loan.id === l.loanId)?.name} <b>{cash(l.remaining)}</b></p>)}
-          <small className="form-hint">Logging a loan installment releases its equal share of principal. Do not also record that payment as a credit repayment.</small>
-        </div>}
         <div className="credit-details"><h3>Estimated bills</h3>
           {(statements.find(s => s.account.id === selected.id)?.statements || []).filter(s => s.remaining > 0).map(s =>
             <p key={s.month}>{s.month ? monthLabel(s.month) : 'Opening balance · no due month'} <b>{cash(s.remaining)}</b></p>)}

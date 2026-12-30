@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { creditSummary, creditUsage, decodeExpense, encodeExpense, fundedLoanBalances } from '../src/payments.js';
+import { canUseLoanAccount, creditSummary, creditUsage, decodeExpense, encodeExpense } from '../src/payments.js';
 import { incomeForMonth, monthlyCashFlow, monthlyObligations } from '../src/cashflow.js';
 import { spendingLimitForDay } from '../src/budget-calculations.js';
 
@@ -48,21 +48,21 @@ assert.equal(creditSummary(data,'2026-02-28')[0].available,9300);
 assert.equal(creditUsage(data,'2026-02','2026-02-28')[0].emi,300);
 assert.equal(creditSummary(data,'2026-01-31')[0].balance,500);
 assert.ok(spendingLimitForDay(data,'2026-02-07') > 0);
+// Changing the default must leave recorded installments and their balances intact.
+const switched = {...data,settings:{...data.settings,preferences:{...data.settings.preferences,
+  loanCreditAccounts:{loan:'line'}}},expenses:[...data.expenses,
+  {id:'old-emi',loan_id:'loan',payment_method:'credit',payment_account_id:'card',amount:300,date:'2026-01-05'},
+  {id:'new-emi',loan_id:'loan',payment_method:'line',payment_account_id:'line',amount:300,date:'2026-03-05'}]};
+assert.equal(canUseLoanAccount(switched,'loan','line',null,'2026-03-05'),true);
+assert.equal(canUseLoanAccount(switched,'loan','card','old-emi','2026-01-06'),true);
+assert.equal(canUseLoanAccount(switched,'loan','card','old-emi','2026-02-06'),false);
+assert.equal(canUseLoanAccount(switched,'loan','card',null,'2026-03-05'),false);
+assert.equal(canUseLoanAccount(switched,'other','card','old-emi','2026-01-06'),false);
+assert.equal(creditSummary(switched,'2026-03-31').find(a => a.id === 'card').balance,1000);
+assert.equal(creditSummary(switched,'2026-03-31').find(a => a.id === 'line').balance,900);
+assert.equal(monthlyObligations(switched,'2026-03').find(o => o.id === 'loan').accountId,'line');
+console.log('Loan account switching tests passed');
 console.log('Payment, monthly income and cash flow tests passed');
-
-const fundedData = {
-  settings:{preferences:{creditAccounts:[{id:'line',type:'line',limit:10000},{id:'card',type:'credit',limit:5000}],
-    loanFunding:{loan:{accountId:'line',principal:6000}}}},
-  loans:[{id:'loan',amount:2200,installments:3,start_date:'2026-01-01'}],
-  expenses:[{id:'one',ref_type:'loan',ref_id:'loan',ref_month:'2026-01',payment_method:'upi',amount:2200,date:'2026-01-05'},
-    {id:'two',loan_id:'loan',payment_method:'credit',payment_account_id:'card',amount:2200,date:'2026-02-05'}]
-};
-assert.equal(fundedLoanBalances(fundedData,'2025-12-31')[0].remaining,6000);
-assert.equal(creditSummary(fundedData,'2026-01-31')[0].loanBlocked,4000);
-assert.equal(creditSummary(fundedData,'2026-02-28')[0].balance,2000);
-assert.equal(creditSummary(fundedData,'2026-02-28')[0].available,8000);
-assert.equal(creditSummary(fundedData,'2026-02-28')[1].balance,2200);
-console.log('Funded loan credit reservation tests passed');
 
 const shiftWorker = {settings:{salary:9000,preferences:{worksShifts:true,
   monthlyIncome:{'2026-02':{base:12000,allowance:0,confirmed:true}}}}};
