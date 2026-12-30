@@ -115,7 +115,7 @@
   .challenge-open svg { transition: transform 180ms ease; }
   .challenge-open:hover svg { transform: translateX(3px); }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .challenge-catalog { gap: 12px; }
   .challenge-option { gap: 13px; padding-bottom: 7px; }
   .challenge-title { gap: 10px; }

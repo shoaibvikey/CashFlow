@@ -14,7 +14,7 @@
 .more-links .menu-grid button svg { margin:0; }
 .more-links .menu-grid [aria-current] { background:var(--soft); border-color:var(--purple); }
 .bills-tabs button { display:flex; align-items:center; justify-content:center; gap:6px; }
-@media(max-width:760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .dashboard .balance { padding:12px 18px 16px; }
   .balance-foot { padding-top:12px; }
   .balance-track { margin-bottom:0; }
@@ -46,7 +46,7 @@
 .expense-link summary::-webkit-details-marker { display:none; }
 .expense-link summary svg:last-child { margin-left:auto; }
 .expense-link[open] summary svg:last-child { transform:rotate(90deg); }
-@media(max-width:760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .budget-heading .inline-actions { width:auto; }
   .modal .edit-actions .danger-outline { display:grid; place-items:center; min-width:44px; }
   .category-suggestions > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }

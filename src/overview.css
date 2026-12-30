@@ -93,7 +93,7 @@
   .balance { padding: 20px; }
   .trend-labels { font-size: 11px; }
 }
-@media (min-width: 761px) and (max-width: 940px) {
+@media (min-width: 761px) and (max-width: 940px) and (min-height: 501px), (min-width: 761px) and (max-width: 940px) and (pointer: fine) {
   .dashboard-metrics .metric-card { flex-direction: column; align-items: start; }
   .dashboard-metrics small { font-size: 12px; }
   .dashboard .recent, .dashboard .category-share { grid-column: 1 / -1; }
@@ -104,7 +104,7 @@
   .spending-trend .segmented button { padding-inline: 7px; }
   .overview-actions time { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .dashboard { grid-template-columns: minmax(0,1fr); }
   .dashboard > section, .dashboard .recent { grid-column: auto; }
   .overview-heading { flex-wrap: nowrap; }

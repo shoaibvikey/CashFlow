@@ -1,0 +1,49 @@
+/* Respect the available viewport and the device's cutouts in browser and installed modes. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body, .app-shell { min-height: 100vh; min-height: 100dvh; }
+
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  .content {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .mobile-nav {
+    padding-left: max(6px, env(safe-area-inset-left, 0px));
+    padding-right: max(6px, env(safe-area-inset-right, 0px));
+  }
+  .modal {
+    padding-left: max(19px, env(safe-area-inset-left, 0px));
+    padding-right: max(19px, env(safe-area-inset-right, 0px));
+  }
+  /* Prevent automatic input zoom on iOS while keeping compact labels. */
+  :is(input, select, textarea):not([type=checkbox], [type=radio], [type=range], [type=color]) {
+    font-size: max(16px, 1em);
+  }
+  .modal :is(input, select, textarea) { scroll-margin-block: 80px; }
+}
+
+/* A narrow rail leaves room for the workspace on touch tablets. */
+@media (min-width: 761px) and (max-width: 1024px) and (pointer: coarse) and (min-height: 501px) {
+  .sidebar { width: 84px; flex-basis: 84px; }
+  .sidebar-brand { padding: 0; justify-content: center; }
+  .sidebar .brand > span:last-child,
+  .sidebar .nav-group h2 { display: none; }
+  .sidebar-scroll { padding: 10px 8px; }
+  .sidebar .nav-item { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; min-height: 54px; text-align: center; font-size: 11px; line-height: 1.2; }
+  .sidebar-add { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; min-height: 54px; font-size: 11px; white-space: normal; }
+  .sidebar .nav-group + .nav-group { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+  .content { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+}
+
+@media (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  .content { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .mobile-nav { padding-top: 3px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-nav button:not(.mobile-add) { min-height: 44px; flex-direction: row; gap: 6px; }
+  .modal { max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px))); }
+  .modal-heading { position: static; }
+  .modal .entry-form > .modal-actions { position: static; }
+}
+
+@media (pointer: coarse) and (min-width: 761px) {
+  :is(input, select, textarea):not([type=checkbox], [type=radio], [type=range], [type=color]) { font-size: max(16px, 1em); }
+}

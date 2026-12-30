@@ -24,6 +24,7 @@ import './reports.css';
 import './challenges.css';
 import './motion.css';
 import './navigation.css';
+import './devices.css';
 
 const Challenges = React.lazy(() => import('./challenges').then(m => ({default:m.Challenges})));
 const PurchasingPower = React.lazy(() => import('./purchasing-power').then(m => ({default:m.PurchasingPower})));
@@ -253,10 +254,10 @@ function App() {
     <aside className="sidebar">
       <button className="sidebar-brand" aria-label="CashFlow home" onClick={() => navigate('Overview')}><Brand/></button>
       <div className="sidebar-scroll">
-        <button className="primary sidebar-add" onClick={() => action('expense')}><Plus size={18}/> Add expense</button>
+        <button className="primary sidebar-add" aria-label="Add expense" title="Add expense" onClick={() => action('expense')}><Plus size={18}/> <span>Add expense</span></button>
         <nav className="nav-list" aria-label="Workspace">{groups.map(([group,items]) => <div className="nav-group" key={group}>
           <h2>{group}</h2>{items.map(([label,Icon]) =>
-          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/>{label}</button>)}</div>)}</nav>
+          <button className={'nav-item' + (page===label?' active':'')} key={label} aria-label={label} title={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/><span>{label}</span></button>)}</div>)}</nav>
       </div>
     </aside>
     <div className="main-area">

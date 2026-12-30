@@ -33,8 +33,8 @@ export function InstallButton({ variant = 'profile' }) {
     </button>
     {help && <Modal title="Install CashFlow" onClose={close}>
       <p>{ios
-        ? 'Open CashFlow in Safari, tap Share, then Add to Home Screen.'
-        : 'In Chrome, open the three-dot menu and choose Add to Home screen or Install app. If the option is missing, update Chrome and reload this page over HTTPS.'}</p>
+        ? 'In Safari or Chrome, tap Share and choose Add to Home Screen. If offered, enable Open as Web App, then tap Add.'
+        : 'Open your browser menu and choose Install app or Add to Home screen. On a computer, look for the install icon in the address bar. Use HTTPS and a current browser if the option is unavailable.'}</p>
       <button className="secondary" onClick={close}>Done</button>
     </Modal>}
   </>;

@@ -140,7 +140,7 @@
 .waffle-legend > div { align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .breakdown-detail { margin-top: 16px; }
 .waffle-content.waffle-detailed { grid-template-columns: minmax(0,1fr); gap: 16px; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .category-waffle { gap: 2px; }
 }
 .reports-layout .report-category-breakdown { container: category / inline-size; border: 1px solid var(--line); }

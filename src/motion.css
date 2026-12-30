@@ -33,7 +33,7 @@
 @media (hover: hover) and (pointer: fine) {
   .primary:hover, .secondary:hover { transform: translateY(-1px); }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
   .modal { animation-name: heading-reveal; }
 }
 @media (prefers-reduced-motion: reduce) {
