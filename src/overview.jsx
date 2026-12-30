@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, WalletCards, ListPlus, Wallet } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, WalletCards, Wallet } from 'lucide-react';
 import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
@@ -174,12 +174,12 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
         </button>
       </section>
       <nav className="home-links phone-only" aria-label="Quick links">
-        {[[ListPlus,'Daily entry','Expenses','quick'],[Repeat2,'Bills','Fixed bills'],[WalletCards,'Credit','Purchasing power'],[PiggyBank,'Savings','Savings']].map(([Icon,label,target,section]) =>
+        {[[Repeat2,'Bills','Fixed bills'],[WalletCards,'Credit','Purchasing power'],[PiggyBank,'Savings','Savings']].map(([Icon,label,target,section]) =>
           <button key={label} onClick={() => navigate(target,section)}><span><Icon size={22}/></span>{label}</button>)}
       </nav>
       <SpendingChart expenses={data.expenses} currency={currency} today={today} hideOnPhone={hidden.includes('weekly')}/>
       <div className="dashboard-metrics desktop-only">
-        {[[ReceiptText,'violet','Spent this month',t.spent,'Expenses'],[Repeat2,'blue','Fixed commitments',t.fixed,'Fixed bills'],[Target,'teal','Safe daily spend',t.safe,'Budget']].map(([Icon,tone,label,value,page]) =>
+        {[[ReceiptText,'violet','Spent this month',t.spent,'Transactions'],[Repeat2,'blue','Fixed commitments',t.fixed,'Fixed bills'],[Target,'teal','Safe daily spend',t.safe,'Budget']].map(([Icon,tone,label,value,page]) =>
           <button className="metric-card" key={page} onClick={() => navigate(page)}>
             <span className={'metric-icon '+tone}><Icon size={21}/></span>
             <span><small>{label}</small><strong>{money(value,currency)}</strong></span>
@@ -189,7 +189,7 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
       <PaymentReminders onViewBills={() => navigate('Fixed bills')} flow={t.flow} data={data} compact onIncome={() => onAction('income')}
         onPay={row => onAction('expense',null,today,row)} onCredit={() => navigate('Purchasing power')}/>
       <section className={'panel recent' + (hidden.includes('recent') ? ' desktop-only' : '')}>
-        <div className="panel-heading"><h2>Recent expenses</h2><LinkButton onClick={() => navigate('Expenses')}>View all</LinkButton></div>
+        <div className="panel-heading"><h2>Recent expenses</h2><LinkButton onClick={() => navigate('Transactions')}>View all</LinkButton></div>
         <ExpenseList expenses={recent} categories={data.categories} currency={currency} onEdit={e => onAction('expense',e)}/>
       </section>
       <Breakdown groups={t.groups} spent={t.spent} currency={currency} navigate={navigate}/>

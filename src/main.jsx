@@ -29,7 +29,7 @@ const Challenges = React.lazy(() => import('./challenges').then(m => ({default:m
 const PurchasingPower = React.lazy(() => import('./purchasing-power').then(m => ({default:m.PurchasingPower})));
 
 const pages = [
-  ['Overview',LayoutDashboard], ['Expenses',ReceiptText], ['Reports',BarChart3],
+  ['Overview',LayoutDashboard], ['Transactions',ReceiptText], ['Reports',BarChart3],
   ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy], ['Purchasing power',WalletCards],
 ];
 const groups = [
@@ -242,7 +242,7 @@ function App() {
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   const props = {entry,data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
-  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Savings:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
+  const views = {Overview:Overview, Transactions:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Savings:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     <aside className="sidebar">

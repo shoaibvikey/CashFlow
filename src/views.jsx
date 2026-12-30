@@ -1,8 +1,8 @@
 import { useSection } from './navigation';
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
+import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, ChevronDown, Landmark, Layers, Plus, Repeat2, Settings2, Sparkles, Target } from 'lucide-react';
 import { displayDate, localDate, monthLabel } from './data';
-import { CategoryBadge, Empty, ExpenseDateField, ExpenseList, Modal, PaymentFields, money } from './components';
+import { Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
@@ -42,67 +42,33 @@ function Metric({ icon: Icon, tone, label, value, detail }) {
   return <div className="metric-card"><span className={'metric-icon ' + tone}><Icon size={21}/></span>
     <div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div></div>;
 }
-function QuickEntry({ data, onQuickAdd, onAction, busy }) {
-  const [date,setDate] = useState(localDate()), [amounts,setAmounts] = useState({}), [error,setError] = useState('');
-  const categories = data.categories.filter(c => !c.archived);
-  const [payment,setPayment] = useState({method:'upi',accountId:''});
-  async function save(e, category) {
-    e.preventDefault();
-    const amount = Number(amounts[category.id]);
-    if (!Number.isFinite(amount) || amount <= 0) { setError('Enter a positive amount.'); return; }
-    if (!date) { setError('Choose an expense date.'); return; }
-    try {
-      await onQuickAdd({category_id:category.id,amount,date,note:'',payment_method:payment.method,payment_account_id:payment.accountId,loan_id:payment.loanId || ''});
-      setPayment(prev => ({...prev,loanId:''}));
-      setAmounts(prev => ({...prev,[category.id]:''})); setError('');
-    } catch (err) { setError(err.message || 'Could not save expense.'); }
-  }
-  return <section className="panel quick-entry">
-    <div className="panel-heading"><div><h2>Daily entry</h2></div></div>
-    <ExpenseDateField value={date} onChange={setDate}/>
-    <div className="entry-form quick-payment"><PaymentFields preferences={data.settings.preferences} value={payment} onChange={setPayment} data={data} date={date}/></div>
-    {categories.map(c => <form className="quick-row" key={c.id} onSubmit={e => save(e,c)}>
-      <CategoryBadge category={c}/><input aria-label={'Amount for ' + c.name} type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} placeholder="0.00"
-        value={amounts[c.id] || ''} onChange={e => setAmounts(prev => ({...prev,[c.id]:e.target.value}))}/>
-      <button className="secondary" disabled={busy}>Save</button></form>)}
-    {!categories.length && <div className="empty"><strong>No categories yet</strong><button className="primary" onClick={() => onAction('categories')}>Add categories</button></div>}
-    {error && <p className="form-error" role="alert">{error}</p>}
-  </section>;
-}
-export function Expenses({ data, onAction, onQuickAdd, busy, entry }) {
-  const [quick,setQuick] = useSection('quick',entry==='quick');
-  const [search, setSearch] = useState(''), [month,setMonth] = useState(localDate().slice(0,7)), [category,setCategory] = useState('');
-  const list = data.expenses.filter(e => (!month || e.date.startsWith(month)) && (!category || e.category_id === category) &&
-    ((e.note || '') + ' ' + (data.categories.find(c => c.id === e.category_id)?.name || '')).toLowerCase().includes(search.toLowerCase()))
-    .sort((a,b) => b.date.localeCompare(a.date));
+export function Expenses({ data, onAction }) {
+  const currentMonth = localDate().slice(0,7);
+  const [month,setMonth] = useState(currentMonth), [category,setCategory] = useState('');
+  const months = [...new Set([currentMonth, ...data.expenses.map(e => e.date.slice(0,7))])].sort().reverse();
+  const list = data.expenses.filter(e => (!month || e.date.startsWith(month)) && (!category || e.category_id === category))
+    .sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''));
   return <>
-    <div className="page-heading"><h1>Expenses</h1>
-      <div className="inline-actions">
-        <button className="secondary desktop-only" onClick={() => onAction('categories')}><Layers size={17}/> Categories</button>
-      </div>
+    <div className="page-heading"><h1>Transactions</h1>
+      <button className="secondary" onClick={() => onAction('categories')}><Layers size={17}/> Categories</button>
     </div>
-    <div className="expense-workspace">
-      <div className="segmented expense-switch" role="group" aria-label="Expenses view">
-        {['History','Daily entry'].map((title,i) => <button className={quick===Boolean(i)?'selected':''} key={title}
-          aria-pressed={quick===Boolean(i)} onClick={() => setQuick(Boolean(i))}>{title}</button>)}
+    <section className="panel transaction-workspace">
+      <div className="transaction-filters" role="group" aria-label="Transaction filters">
+        <label className="filter-control"><CalendarDays size={17}/><span>{month ? monthLabel(month) : 'All months'}</span><ChevronDown size={15}/>
+          <select aria-label="Filter month" value={month} onChange={e => setMonth(e.target.value)}>
+            <option value="">All months</option>{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
+          </select>
+        </label>
+        <label className="filter-control"><Layers size={17}/><span>{data.categories.find(c => c.id === category)?.name || 'All categories'}</span><ChevronDown size={15}/>
+          <select aria-label="Filter category" value={category} onChange={e => setCategory(e.target.value)}>
+            <option value="">All categories</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
       </div>
-      <div className={'expense-layout' + (quick ? ' show-quick' : '')}>
-        <section className="panel history">
-          <div className="panel-heading"><h2>Expense history</h2>
-            {(category || search || month!==localDate().slice(0,7)) && <button className="text-button"
-              onClick={() => {setCategory(''); setSearch(''); setMonth(localDate().slice(0,7));}}>Reset filters</button>}</div>
-          <div className="filters">
-            <label><Search aria-hidden="true" size={17}/><input type="search" aria-label="Search expenses" placeholder="Search expenses" value={search} onChange={e => setSearch(e.target.value)}/></label>
-            <input aria-label="Filter month" type="month" value={month} onChange={e => setMonth(e.target.value)}/>
-            <select aria-label="Filter category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          </div>
-          <div className="list-total" aria-live="polite">{list.length} {list.length===1?'transaction':'transactions'} <strong>{money(sum(list),data.settings.currency,2)}</strong></div>
-          {list.length ? <ExpenseList expenses={list} categories={data.categories} currency={data.settings.currency} onEdit={e => onAction('expense',e)}/> :
-            <Empty title={data.expenses.length ? 'No matching expenses' : 'No expenses yet'}/>}
-        </section>
-        <QuickEntry data={data} onQuickAdd={onQuickAdd} onAction={onAction} busy={busy}/>
-      </div>
-    </div>
+      <div className="list-total" aria-live="polite">{list.length} {list.length===1?'transaction':'transactions'} <strong>{money(sum(list),data.settings.currency,2)}</strong></div>
+      {list.length ? <ExpenseList expenses={list} categories={data.categories} currency={data.settings.currency} onEdit={e => onAction('expense',e)}/> :
+        <Empty title="No transactions for these filters"/>}
+    </section>
   </>;
 }
 function shiftMonth(month, delta) {
