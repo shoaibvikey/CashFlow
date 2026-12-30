@@ -122,7 +122,7 @@
   .today-strip button { border-left: 1px solid var(--line); padding-left: 18px; }
   .today-strip small { color: var(--muted); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 530; }
   .today-strip strong { display: block; margin-top: 5px; font-size: 20px; letter-spacing: -.03em; overflow-wrap: anywhere; }
-  .home-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+  .home-links { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
   .home-links button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 13px; min-height: 48px; font-size: 12px; font-weight: 600; }
   .home-links svg { color: var(--purple-dark); }
   .home-links button:active { background: var(--soft); }

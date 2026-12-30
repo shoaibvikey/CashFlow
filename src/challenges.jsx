@@ -130,28 +130,8 @@ function EmptyChallenges({ onChoose }) {
   </section>;
 }
 
-export function HomeChallenges({ preferences = {}, navigate }) {
-  const joined = challenges.filter(c => stateFor(c.key,preferences).enrolled);
-  return <section className="panel home-challenges">
-    <div className="panel-heading"><h2>Challenges</h2>
-      <button className="text-button" onClick={() => navigate('Challenges')}>View all <ArrowRight size={16}/></button></div>
-    {joined.length ? joined.map(c => {
-      const state = stateFor(c.key,preferences), {total,target,unit} = progressValues(c.key,state);
-      const percent = Math.min(100,Math.max(0,total/target*100)), Icon = c.icon;
-      return <button className="home-challenge-row" key={c.key} onClick={() => navigate('Challenges','mine/' + c.key)}>
-        <span className={'challenge-icon ' + c.key}><Icon size={20}/></span>
-        <span className="home-challenge-copy"><strong>{c.title}</strong>
-          <span className="challenge-progress" aria-hidden="true"><span style={{width:percent + '%'}}/></span>
-          <small>{unit ? total + ' of ' + target + ' ' + unit : rupees(total) + ' of ' + rupees(target)}</small></span>
-        <ArrowRight size={17}/>
-      </button>;
-    }) : <button className="text-button home-challenge-start" onClick={() => navigate('Challenges','catalog')}>
-      <Trophy size={18}/> Take a challenge <ArrowRight size={16}/></button>}
-  </section>;
-}
-
-export function Challenges({ preferences = {}, saveSettings, busy, entry }) {
-  const [view, setView] = useSection('challenge',entry || 'mine');
+export function Challenges({ preferences = {}, saveSettings, busy }) {
+  const [view, setView] = useSection('challenge','mine');
   const [list,selected] = view.split('/');
   const catalog = list === 'catalog';
   const [info, setInfo] = useState(null);
