@@ -7,6 +7,8 @@ import { spendingLimitForDay } from './budget-calculations';
 import { nextBillDate } from './schedules';
 import { PaymentReminders } from './monthly-workflow';
 
+const HomeChallenges = React.lazy(() => import('./challenges').then(m => ({default:m.HomeChallenges})));
+
 function upcomingPayments(data, today) {
   const now = new Date();
   function dueDate(day, year = now.getFullYear(), month = now.getMonth()) {
@@ -198,12 +200,13 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
         {upcoming.length ? upcoming.map(b => <button className="payment-preview" key={b.id} onClick={() => onAction(b.start_date?'loan':'bill',b)}>
           <time dateTime={b.date}>{displayDate(b.date,{day:'numeric'})}<small>{displayDate(b.date,{month:'short'})}</small></time>
           <span>{b.name}</span><b>{money(b.amount,currency)}</b></button>) : <p className="muted-copy">No scheduled payments.</p>}</section>}
-      {!hidden.includes('goals') && goals.length > 0 && <section className="panel phone-only"><div className="panel-heading"><h2>Savings goals</h2>
+      {goals.length > 0 && <section className={'panel' + (hidden.includes('goals') ? ' desktop-only' : '')}><div className="panel-heading"><h2>Savings goals</h2>
         <LinkButton onClick={() => navigate('Savings')}>View goals</LinkButton></div>
         {goals.length ? goals.map(g => <button className="goal-row" key={g.id} onClick={() => navigate('Savings')}>
           <span className="goal-info"><strong>{g.name}</strong>
             <span className="goal-track"><span style={{width:Math.min(100,g.saved/g.target*100)+'%'}}/></span>
           </span><b>{Math.round(g.saved/g.target*100)}%</b></button>) : <p className="muted-copy">Set a savings goal in Savings.</p>}</section>}
+      <React.Suspense fallback={null}><HomeChallenges preferences={preferences} navigate={navigate}/></React.Suspense>
     </div>
   </>;
 }

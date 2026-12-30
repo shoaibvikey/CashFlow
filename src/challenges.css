@@ -52,6 +52,13 @@
 .challenge-value strong { color: var(--ink); font-size: 21px; letter-spacing: -.65px; }
 .challenge-value b { color: var(--purple-dark); font-size: 13px; }
 .challenge-summary small { color: var(--muted); font-size: 13px; }
+.home-challenges .panel-heading .text-button, .home-challenge-start { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.home-challenge-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 0; border-top: 1px solid var(--line); }
+.home-challenge-row > svg { color: var(--muted); }
+.home-challenge-copy { display: grid; flex: 1; min-width: 0; gap: 6px; }
+.home-challenge-copy strong { font-size: 14px; overflow-wrap: anywhere; }
+.home-challenge-copy small { color: var(--muted); font-size: 12px; }
+.home-challenge-copy .challenge-progress { display: block; height: 6px; }
 .challenge-progress { height: 8px; background: var(--line); border-radius: 10px; overflow: hidden; }
 .challenge-progress span {
   display: block; height: 100%; background: var(--purple); border-radius: inherit;
