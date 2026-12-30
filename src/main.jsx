@@ -10,7 +10,7 @@ import { Overview } from './overview';
 import { Profile } from './personal';
 
 
-import { loanCreditAccount, loanInMonth } from './payments';
+import { canUseLoanAccount, loanInMonth } from './payments';
 import { monthlyObligations, incomeForMonth } from './cashflow';
 import { IncomeCheckIn } from './monthly-workflow';
 import { localDate } from './data';
@@ -163,7 +163,7 @@ function App() {
     if (table === 'expenses' && method !== 'delete' && values.loan_id) {
       const loan = data.loans.find(l => l.id === values.loan_id);
       const account = (preferences.creditAccounts || []).find(a => a.id === values.payment_account_id && a.type === values.payment_method);
-      if (!loan || !account || loanCreditAccount(data,loan.id) !== account.id ||
+      if (!loan || !account || !canUseLoanAccount(data,loan.id,account.id,id,values.date) ||
           !loanInMonth(loan,values.date?.slice(0,7)) || Number(values.amount) !== Number(loan.amount) ||
           data.expenses.some(e => e.id !== id && ((e.loan_id === loan.id && e.date.slice(0,7) === values.date.slice(0,7)) ||
             (e.ref_type === 'loan' && e.ref_id === loan.id && e.ref_month === values.date.slice(0,7)))))
@@ -202,9 +202,9 @@ function App() {
       if (item) {
         const linked = data.expenses.filter(e => e.loan_id === item.id || (e.ref_type === 'loan' && e.ref_id === item.id));
         if (linked.length && (Number(loanValues.amount) !== Number(item.amount) ||
-            loanValues.start_date !== item.start_date || loanCreditAccountId !== loanCreditAccount(data,item.id) ||
+            loanValues.start_date !== item.start_date ||
             linked.some(e => !loanInMonth(loanValues,e.ref_month || e.date.slice(0,7)))))
-          throw new Error('Unlink recorded EMI expenses before changing their schedule or account.');
+          throw new Error('Recorded EMI payments prevent changing their amount or schedule.');
       }
       const next = await mutate('loans',item?'update':'insert',loanValues,item?.id,true);
       const savedLoan = item || next.loans.find(l => !previousIds.has(l.id));

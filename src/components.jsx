@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CalendarDays, CircleCheck, AlertCircle } from 'lucide-react';
 import { dateOffset, displayDate, localDate, palette } from './data';
 import { billSchedule, frequencies } from './schedules';
-import { isCreditMethod, paymentLabel, paymentMethods, loanCreditAccount, loanInMonth } from './payments';
+import { isCreditMethod, paymentLabel, paymentMethods, canUseLoanAccount, loanInMonth } from './payments';
 import { monthlyObligations } from './cashflow';
 
 export function Brand() {
@@ -110,7 +110,7 @@ export function ExpenseDateField({ value, onChange }) {
 export function PaymentFields({ preferences = {}, value, onChange, data, date, expenseId, hideLoanLink = false }) {
   const accounts = (preferences.creditAccounts || []).filter(a => a.type === value.method);
   const loans = data && value.accountId ? data.loans.filter(l =>
-    loanCreditAccount(data,l.id) === value.accountId && loanInMonth(l,date?.slice(0,7)) &&
+    canUseLoanAccount(data,l.id,value.accountId,expenseId,date) && loanInMonth(l,date?.slice(0,7)) &&
     !data.expenses.some(e => e.id !== expenseId && ((e.loan_id === l.id && e.date.slice(0,7) === date.slice(0,7)) ||
       (e.ref_type === 'loan' && e.ref_id === l.id && e.ref_month === date.slice(0,7))))) : [];
   return <div className="payment-fields">
@@ -183,7 +183,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
     if ('note' in values) values.note = values.note.trim();
     if (type === 'expense') {
       values.loan_id = payment.loanId && data?.loans.some(l => l.id === payment.loanId &&
-        loanCreditAccount(data,l.id) === payment.accountId && loanInMonth(l,expenseDate.slice(0,7))) ? payment.loanId : '';
+        canUseLoanAccount(data,l.id,payment.accountId,item?.id,expenseDate) && loanInMonth(l,expenseDate.slice(0,7))) ? payment.loanId : '';
       const loan = data?.loans.find(l => l.id === values.loan_id);
       if (loan && Number(values.amount) !== Number(loan.amount)) {setError('Enter the monthly EMI amount to link this installment.'); return;}
       const linked = reference || (!payment.loanId && suggestedReference);
@@ -273,7 +273,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
           {(preferences.creditAccounts || []).map(a => <option key={a.id} value={a.id}>{a.name} · {paymentLabel(a.type)}</option>)}
         </select>
       </label>
-      <p className="form-hint">The account is suggested when you log each installment. Credit usage changes when the payment is logged.</p>
+      <p className="form-hint">Changes apply to unrecorded installments. Recorded payments keep their original account. Credit usage changes when a payment is logged.</p>
     </>}
     {type === 'settings' && <>
       {preferences.worksShifts !== true && <label>Fixed monthly salary<input name="salary" type="number" min="0" max="999999999999" step="0.01" required defaultValue={settings.salary}/></label>}

@@ -35,6 +35,13 @@ export function encodeExpense(values) {
 export function loanCreditAccount(data, loanId) {
   return data.settings?.preferences?.loanCreditAccounts?.[loanId] || '';
 }
+// An edited historical installment may retain its original account after the default changes.
+export function canUseLoanAccount(data, loanId, accountId, expenseId, date) {
+  if (!accountId) return false;
+  if (loanCreditAccount(data,loanId) === accountId) return true;
+  return !!expenseId && (data.expenses || []).some(e => e.id === expenseId &&
+    e.loan_id === loanId && e.payment_account_id === accountId && e.date?.slice(0,7) === date?.slice(0,7));
+}
 export function loanInMonth(loan, month) {
   const first = loan.start_date?.slice(0,7);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(first || '') || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) return false;
