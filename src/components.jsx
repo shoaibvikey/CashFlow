@@ -29,6 +29,11 @@ export function CategoryBadge({ category }) {
 export function OptionalMark() {
   return <><span className="optional-mark" aria-hidden="true">*</span><span className="sr-only"> (optional)</span></>;
 }
+export function SectionAddButton({ label, onClick }) {
+  return <button type="button" className="secondary section-add-button" aria-label={label} title={label} onClick={onClick}>
+    <Plus size={20} aria-hidden="true"/>
+  </button>;
+}
 export function money(value, currency = 'INR', decimals = 0) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: decimals, minimumFractionDigits: decimals }).format(Number(value) || 0);
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { HandCoins, Plus } from 'lucide-react';
-import { ConfirmAction, Empty, Modal, money } from './components';
+import { HandCoins } from 'lucide-react';
+import { ConfirmAction, Empty, Modal, SectionAddButton, money } from './components';
 import { id, localDate, monthLabel } from './data';
 import { validBorrowings } from './budget-calculations';
 import { referenceMatches } from './cashflow';
@@ -40,7 +40,7 @@ export function Borrowings({ data, saveSettings, busy }) {
   }
   return <section className="panel spaced">
     <div className="panel-heading"><h2>Borrowed money</h2>
-      <button className="secondary" onClick={() => {setEditing({borrowedMonth:currentMonth,month:currentMonth});setError('');}}><Plus size={16}/> Add borrowing</button></div>
+      <SectionAddButton label="Add borrowing" onClick={() => {setEditing({borrowedMonth:currentMonth,month:currentMonth});setError('');}}/></div>
     {rows.length ? groups.filter(([,items]) => items.length).map(([label,items]) => <div key={label}>
       <h3 className="borrowing-group-title">{label}</h3>
       {items.map(b => <div className="item-row" key={b.id}>

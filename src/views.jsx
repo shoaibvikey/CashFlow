@@ -2,7 +2,7 @@ import { useSection } from './navigation';
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, ChevronDown, Landmark, Layers, Plus, Repeat2, Sparkles, Target } from 'lucide-react';
 import { displayDate, localDate, monthLabel } from './data';
-import { Empty, ExpenseList, Modal, money } from './components';
+import { Empty, ExpenseList, Modal, SectionAddButton, money } from './components';
 import { Goals } from './personal';
 import { Borrowings } from './borrowings';
 import { borrowingsForMonth, spendingLimitForDay } from './budget-calculations';
@@ -353,7 +353,7 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
     <PaymentReminders flow={t.flow} data={data} onIncome={() => onAction('income')}
       onPay={row => onAction('expense',null,localDate(),row)} onCredit={() => navigate('Purchasing power')}/>
     </> : tab === 'bills' ? <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
-      <button className="secondary" onClick={() => onAction('bill')}><Plus size={16}/> Add bill</button></div>
+      <SectionAddButton label="Add recurring bill" onClick={() => onAction('bill')}/></div>
       {data.bills.length ? data.bills.map(b => {
         const schedule = billSchedule(b,data.settings);
         return <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span>
@@ -362,7 +362,7 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
       }) : <Empty title="No recurring bills">Add rent, subscriptions or other recurring bills.</Empty>}
     </section>
     : tab === 'borrowings' ? <Borrowings data={data} saveSettings={saveSettings} busy={busy}/> : <section className="panel"><div className="panel-heading"><h2>Loans</h2>
-      <button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
+      <SectionAddButton label="Add loan" onClick={() => onAction('loan')}/></div>
       {data.loans.length ? data.loans.map(l => {
         const p = loanProgress(l,month);
         return <button className="loan-row" key={l.id} onClick={() => setSelectedLoan(l.id)}>
