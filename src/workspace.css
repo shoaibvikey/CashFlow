@@ -234,10 +234,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .confirm-action .modal-actions { flex-wrap: wrap; }
 
 .fixed-metrics { margin: 0 0 var(--gap); }
-.fixed-add-button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 13px; }
-.fixed-add-options { display: grid; gap: 10px; }
-.fixed-add-options button { justify-content: flex-start; gap: 12px; min-height: 48px; }
-.fixed-add-options button svg:last-child { margin-left: auto; }
 .bills-tabs { width: fit-content; max-width: 100%; }
 .danger-outline { border: 1px solid #c84a62; color: #b63853; border-radius: 10px; padding: 9px 13px; min-height: 42px; font-weight: 650; }
 [data-theme=dark] .danger-outline { color: #ff9dae; }

@@ -61,8 +61,6 @@ function App() {
   const verifiedKey = useRef(null), loadedOwner = useRef(null), dataRevision = useRef(0);
   const prompted = useRef(new Set());
   const [modal,setModal] = useState(null), [busy,setBusy] = useState(false);
-  const [fixedAddRequested,setFixedAddRequested] = useState(false);
-  const fixedAddHandled = useCallback(() => setFixedAddRequested(false), []);
   const [notice,setNotice] = useState(null);
   const notify = useCallback((message,kind='success') => setNotice(message ? {message,kind} : null), []);
   const user = session?.user;
@@ -248,7 +246,7 @@ function App() {
   if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setAuthCheck(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
   if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <SkeletonShell page={page}/>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
-  const props = {entry,data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveFinancialSettings,fixedAddRequested,onFixedAddHandled:fixedAddHandled,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
+  const props = {entry,data,onAction:action,navigate,name,preferences,busy,demo,signOut,saveFinancialSettings,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
   const views = {Overview:Overview, Transactions:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Savings:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Settings:Settings};
   const View = views[page];
   return <div className="app-shell">
@@ -270,8 +268,8 @@ function App() {
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">
       {mobilePages.map(([target,Icon],index) => <React.Fragment key={target}>
-        {index===2 && <button className="mobile-add" aria-label={page === 'Fixed bills' ? 'Add fixed payment' : 'Add expense'}
-          onClick={() => page === 'Fixed bills' ? setFixedAddRequested(true) : action('expense')}><Plus size={26}/></button>}
+        {index===2 && <button className="mobile-add" aria-label="Add expense"
+          onClick={() => action('expense')}><Plus size={26}/></button>}
         <button className={page===target?'active':''}
           aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={22}/><span>{target==='Overview'?'Home':target==='Fixed bills'?'Bills':target}</span></button>
       </React.Fragment>)}
