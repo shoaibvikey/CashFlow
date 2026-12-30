@@ -10,7 +10,7 @@ import { Overview } from './overview';
 import { Profile } from './personal';
 
 
-import { canUseLoanAccount, loanInMonth } from './payments';
+import { loanCreditAccount, loanFunding, loanInMonth } from './payments';
 import { monthlyObligations, incomeForMonth } from './cashflow';
 import { IncomeCheckIn } from './monthly-workflow';
 import { localDate } from './data';
@@ -154,6 +154,11 @@ function App() {
   function navigate(next,section = '') { visit(next,section); notify(''); setAccount(false); setModal(null); window.scrollTo(0,0); }
   function action(type,item = null,date = null,preset = null) { notify(''); setModal({type,item,date,preset}); setAccount(false); }
   async function mutate(table,method,values,id, silent = false) {
+    if (table === 'expenses' && method !== 'delete') {
+      const linkedLoan = values.loan_id || (values.ref_type === 'loan' ? values.ref_id : '');
+      if (linkedLoan && values.payment_account_id && loanFunding(data,linkedLoan)?.accountId === values.payment_account_id)
+        throw new Error('Pay this installment from cash, UPI or another credit account. The loan source already holds the principal.');
+    }
     if (table === 'expenses' && method !== 'delete' && values.ref_type) {
       const obligation = monthlyObligations(data,values.ref_month).find(o => o.type === values.ref_type && o.id === values.ref_id);
       if (!obligation || (obligation.type !== 'bill' && Number(values.amount) !== obligation.amount) ||
@@ -163,7 +168,7 @@ function App() {
     if (table === 'expenses' && method !== 'delete' && values.loan_id) {
       const loan = data.loans.find(l => l.id === values.loan_id);
       const account = (preferences.creditAccounts || []).find(a => a.id === values.payment_account_id && a.type === values.payment_method);
-      if (!loan || !account || !canUseLoanAccount(data,loan.id,account.id,id,values.date) ||
+      if (!loan || !account || loanCreditAccount(data,loan.id) !== account.id ||
           !loanInMonth(loan,values.date?.slice(0,7)) || Number(values.amount) !== Number(loan.amount) ||
           data.expenses.some(e => e.id !== id && ((e.loan_id === loan.id && e.date.slice(0,7) === values.date.slice(0,7)) ||
             (e.ref_type === 'loan' && e.ref_id === loan.id && e.ref_month === values.date.slice(0,7)))))
@@ -197,14 +202,28 @@ function App() {
         billSchedules:{...(prefs.billSchedules || {}),[savedBill.id]:{frequency,startMonth}},
         billCreditAccounts:{...(prefs.billCreditAccounts || {}),[savedBill.id]:billCreditAccountId || ''}}});
     } else if (type === 'loan') {
-      const {loanCreditAccountId,...loanValues} = values;
+      const {loanCreditAccountId,loanFundingAccountId,loanPrincipal,...loanValues} = values;
+      const principal = Number(loanPrincipal);
+      if (loanFundingAccountId && (!(preferences.creditAccounts || []).some(a => a.id === loanFundingAccountId) ||
+          !Number.isFinite(principal) || principal <= 0 || principal > 999999999999))
+        throw new Error('Select a valid credit source and enter the amount borrowed.');
+      if (!loanFundingAccountId && loanPrincipal) throw new Error('Select the credit source for the borrowed amount.');
+      if (loanFundingAccountId && loanFundingAccountId === loanCreditAccountId)
+        throw new Error('Choose a different EMI payment account or use cash / UPI.');
       const previousIds = new Set(data.loans.map(l => l.id));
       if (item) {
         const linked = data.expenses.filter(e => e.loan_id === item.id || (e.ref_type === 'loan' && e.ref_id === item.id));
+        const funding = loanFunding(data,item.id);
+        if (loanFundingAccountId && linked.some(e => e.payment_account_id === loanFundingAccountId))
+          throw new Error('A recorded EMI uses this source. Choose a different source or correct the payment first.');
+        if (linked.length && funding && (funding.accountId !== loanFundingAccountId || Number(funding.principal) !== principal))
+          throw new Error('The loan source and principal cannot change after payments are recorded.');
+        if (linked.length && funding && Number(loanValues.installments) !== Number(item.installments))
+          throw new Error('The installment count cannot change after payments are recorded for a funded loan.');
         if (linked.length && (Number(loanValues.amount) !== Number(item.amount) ||
-            loanValues.start_date !== item.start_date ||
+            loanValues.start_date !== item.start_date || loanCreditAccountId !== loanCreditAccount(data,item.id) ||
             linked.some(e => !loanInMonth(loanValues,e.ref_month || e.date.slice(0,7)))))
-          throw new Error('Recorded EMI payments prevent changing their amount or schedule.');
+          throw new Error('Unlink recorded EMI expenses before changing their schedule or account.');
       }
       const next = await mutate('loans',item?'update':'insert',loanValues,item?.id,true);
       const savedLoan = item || next.loans.find(l => !previousIds.has(l.id));
@@ -212,7 +231,8 @@ function App() {
       setModal({type,item:savedLoan});
       const prefs = next.settings.preferences || {};
       await mutate('settings','update',{preferences:{...prefs,
-        loanCreditAccounts:{...(prefs.loanCreditAccounts || {}),[savedLoan.id]:loanCreditAccountId || ''}}});
+        loanCreditAccounts:{...(prefs.loanCreditAccounts || {}),[savedLoan.id]:loanCreditAccountId || ''},
+        loanFunding:{...(prefs.loanFunding || {}),[savedLoan.id]:loanFundingAccountId ? {accountId:loanFundingAccountId,principal} : null}}});
     } else if (type === 'settings' && preferences.worksShifts === false && 'salary' in values) {
       const month = localDate().slice(0,7);
       await mutate('settings','update',{...values,preferences:{...preferences,
