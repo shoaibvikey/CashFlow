@@ -122,11 +122,14 @@
   .today-strip button { border-left: 1px solid var(--line); padding-left: 18px; }
   .today-strip small { color: var(--muted); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 530; }
   .today-strip strong { display: block; margin-top: 5px; font-size: 20px; letter-spacing: -.03em; overflow-wrap: anywhere; }
-  .home-links { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
-  .home-links button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 5px 1px; border: 1px solid var(--line); background: var(--surface); border-radius: 13px; min-height: 60px; font-size: clamp(9px,2.8vw,12px); font-weight: 600; }
-  .home-link-label { white-space: nowrap; letter-spacing: -.25px; }
-  .home-links svg { color: var(--purple-dark); }
-  .home-links button:active { background: var(--soft); }
+  .home-links { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+  .home-links button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 4px 0; border: 0; background: transparent; border-radius: 12px; min-height: 68px; font-size: clamp(10px,2.8vw,12px); font-weight: 600; }
+  .home-link-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--soft); color: var(--purple-dark); }
+  .home-link-label { white-space: nowrap; line-height: 1.25; letter-spacing: -.3px; }
+  .home-links button:nth-child(2) .home-link-icon { background: color-mix(in srgb,#e99a43 17%,var(--surface)); color: #ae5717; }
+  .home-links button:nth-child(3) .home-link-icon { background: color-mix(in srgb,#4388de 16%,var(--surface)); color: #255fb1; }
+  .home-links button:nth-child(4) .home-link-icon { background: color-mix(in srgb,#22a984 16%,var(--surface)); color: #107662; }
+  .home-links button:active .home-link-icon { transform: scale(.95); }
   .trend-total strong { font-size: 23px; }
   .trend-plot { min-height: 80px; }
   .payment-preview { display: flex; align-items: center; text-align: left; gap: 11px; width: 100%; padding: 10px 0; font-size: 14px; }
@@ -135,8 +138,7 @@
   .payment-preview b { margin-left: auto; }
 }
 @media (max-width: 380px) {
-  .home-links { gap: 4px; }
-  .home-links button { border-radius: 10px; }
+  .home-link-icon { width: 38px; height: 38px; border-radius: 12px; }
 }
 @media (max-width: 435px) {
   .today-strip.long-amounts { grid-template-columns: minmax(0,1fr); gap: 10px; }
@@ -145,7 +147,7 @@
   .today-strip.long-amounts strong { margin: 0; font-size: 16px; }
 }
 @media (max-width: 374px) {
-  .home-links button { flex-direction: column; min-height: 62px; gap: 4px; }
+  .home-links button { gap: 5px; }
   .today-strip button { padding-left: 10px; }
   .today-strip strong { font-size: 18px; }
 }

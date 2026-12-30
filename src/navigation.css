@@ -19,16 +19,6 @@
   .balance-foot { padding-top:12px; }
   .balance-track { margin-bottom:0; }
   .dashboard .today-strip { padding:13px 16px; }
-  .dashboard .home-links { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
-  .dashboard .home-links button { flex-direction:column; border:0; background:transparent; min-height:72px; font-size:12px; }
-  .home-links span { display:grid; place-items:center; border-radius:16px; width:46px; height:46px; background:var(--soft); }
-  .home-links button:nth-child(2) span { background:#feecd8; }
-  .home-links button:nth-child(2) svg { color:#ae5717; }
-  .home-links button:nth-child(3) span { background:#dceaff; }
-  .home-links button:nth-child(3) svg { color:#255fb1; }
-  .home-links button:nth-child(4) span { background:#d6f5ea; }
-  .home-links button:nth-child(4) svg { color:#107662; }
-  .home-links button:active span { transform:scale(.95); }
   .dashboard .spending-trend { order:1; }
   .home-due { display:grid; gap:6px; }
   .home-due button { min-height:46px; padding:10px 14px; font-size:13px; }
@@ -51,7 +41,6 @@
   .content { padding-inline:12px; }
   .page-heading h1 { font-size:24px; }
   .modal .edit-actions > button { padding-inline:6px; font-size:12px; }
-  .dashboard .home-links button { font-size:11px; }
 }
 .expense-link summary { display:flex; gap:8px; align-items:center; cursor:pointer; font-size:13px; font-weight:600; color:var(--purple-dark); min-height:40px; }
 .expense-link summary::-webkit-details-marker { display:none; }
