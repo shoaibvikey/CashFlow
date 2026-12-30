@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { CalendarDays, Check, ChevronRight, LogOut, Moon, Plus, ShieldCheck, SlidersHorizontal, Sun, Target, Wallet } from 'lucide-react';
-import { ConfirmAction, Modal, money } from './components';
+import { ConfirmAction, Modal, OptionalMark, money } from './components';
 import { id } from './data';
 import { InstallButton } from './install';
 
@@ -28,7 +28,7 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
     <form onSubmit={save} className="personal-form profile-grid">
       <section className="panel profile-card profile-appearance">
       <div className="panel-heading"><div><h2>Appearance</h2></div><SlidersHorizontal size={21}/></div>
-      <label>Display name<input maxLength={50} value={draft.displayName} onChange={e => setDraft({...draft,displayName:e.target.value})} placeholder="Your name"/></label>
+      <label><span>Display name <OptionalMark/></span><input maxLength={50} value={draft.displayName} onChange={e => setDraft({...draft,displayName:e.target.value})} placeholder="Your name"/></label>
       <fieldset><legend>Theme</legend><div className="preference-options">{[['light','Light',Sun],['dark','Dark',Moon]].map(([v,label,Icon]) =>
         <button type="button" key={v} aria-pressed={draft.theme===v} onClick={() => setDraft({...draft,theme:v})}><Icon size={18}/>{label}</button>)}</div></fieldset>
       <fieldset><legend>Accent color</legend><div className="swatches">{accents.map(c => <button type="button" key={c} style={{background:c}}

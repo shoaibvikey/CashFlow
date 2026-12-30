@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ConfirmAction, Modal, money } from './components';
+import { ConfirmAction, Modal, OptionalMark, money } from './components';
 import { id, localDate, monthLabel, displayDate } from './data';
 import { savingsForMonth } from './cashflow';
 
@@ -35,7 +35,7 @@ export function SavingsTracker({ data, month, saveSettings, busy }) {
   }
   function open(next, row = null) {setError('');setEntry(row);setMode(next);}
   return <section className="panel savings-report">
-    <div className="panel-heading"><h2>Savings</h2><small>{monthLabel(month)}</small></div>
+    <div className="panel-heading"><h2>Monthly savings</h2><small>{monthLabel(month)}</small></div>
     <div className="cash-flow-lines">
       <span>{savings.customPlan ? 'Planned' : 'Suggested plan'} <b>{cash(savings.planned)}</b></span>
       <span>Saved <b>{cash(savings.saved)}</b></span>
@@ -57,8 +57,8 @@ export function SavingsTracker({ data, month, saveSettings, busy }) {
         {mode === 'entry' && <>
           <label>Date<input name="date" type="date" min={month + '-01'} max={month === localDate().slice(0,7) ? localDate() : month + '-' + String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0')}
             required defaultValue={entry?.date || (month === localDate().slice(0,7) ? localDate() : month + '-01')}/></label>
-          <label>Note <small className="optional">(optional)</small><input name="name" maxLength={60} defaultValue={entry?.name || ''}/></label>
-          {!!data.settings.goals?.length && <label>Goal <small className="optional">(optional)</small>
+          <label><span>Note <OptionalMark/></span><input name="name" maxLength={60} defaultValue={entry?.name || ''}/></label>
+          {!!data.settings.goals?.length && <label><span>Goal <OptionalMark/></span>
             <select name="goalId" defaultValue={entry?.goalId || ''}><option value="">No goal</option>
               {data.settings.goals.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>}
         </>}

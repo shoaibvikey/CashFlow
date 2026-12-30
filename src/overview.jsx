@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, Plus, ReceiptText, Repeat2, Target, Trophy, Wallet } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, WalletCards, ListPlus, Wallet } from 'lucide-react';
 import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
@@ -45,12 +45,12 @@ function Balance({ summary, currency, today, onAction }) {
     </div>
     <strong className="balance-amount">{hidden ? '••••••' : money(available, currency)}</strong>
     <div className="balance-month">{monthLabel(today.slice(0,7))}
-      {salary > 0 && <button className="income-link" onClick={() => onAction('income')}>Edit income <ArrowUpRight size={14}/></button>}</div>
+      {salary > 0 && <button className="income-link desktop-only" onClick={() => onAction('income')}>Edit income <ArrowUpRight size={14}/></button>}</div>
     <div className="balance-foot">
       {salary > 0 ? <>
         <div><span>Monthly budget used</span><b>{Math.round(used)}%</b></div>
         <div className="balance-track"><span style={{ width: Math.min(100, used)+'%' }}/></div>
-        <small>After bills, spending and savings</small>
+        <small className="desktop-only">After bills, spending and savings</small>
       </> : <button className="income-link" onClick={() => onAction('income')}>Set monthly income <ArrowUpRight size={16}/></button>}
     </div>
   </section>;
@@ -162,7 +162,6 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
       <button className="avatar phone-only" aria-label="Profile" onClick={() => navigate('Profile')}>{initials}</button>
       <div className="overview-actions desktop-only">
         <time dateTime={today}><CalendarDays size={16}/>{displayDate(today,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time>
-        <button className="primary" onClick={() => onAction('expense')}><Plus size={18}/> Add expense</button>
       </div>
     </div>
     <div className="dashboard">
@@ -175,8 +174,8 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
         </button>
       </section>
       <nav className="home-links phone-only" aria-label="Quick links">
-        {[[Wallet,'Budget'],[Repeat2,'Fixed bills'],[Trophy,'Challenges']].map(([Icon,label]) =>
-          <button key={label} onClick={() => navigate(label)}><Icon size={18}/>{label}</button>)}
+        {[[ListPlus,'Daily entry','Expenses','quick'],[Repeat2,'Bills','Fixed bills'],[WalletCards,'Credit','Purchasing power'],[PiggyBank,'Savings','Savings']].map(([Icon,label,target,section]) =>
+          <button key={label} onClick={() => navigate(target,section)}><span><Icon size={22}/></span>{label}</button>)}
       </nav>
       <SpendingChart expenses={data.expenses} currency={currency} today={today} hideOnPhone={hidden.includes('weekly')}/>
       <div className="dashboard-metrics desktop-only">
@@ -187,7 +186,7 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
             <ChevronRight size={17}/>
           </button>)}
       </div>
-      <PaymentReminders flow={t.flow} data={data} compact onIncome={() => onAction('income')}
+      <PaymentReminders onViewBills={() => navigate('Fixed bills')} flow={t.flow} data={data} compact onIncome={() => onAction('income')}
         onPay={row => onAction('expense',null,today,row)} onCredit={() => navigate('Purchasing power')}/>
       <section className={'panel recent' + (hidden.includes('recent') ? ' desktop-only' : '')}>
         <div className="panel-heading"><h2>Recent expenses</h2><LinkButton onClick={() => navigate('Expenses')}>View all</LinkButton></div>
@@ -199,12 +198,12 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
         {upcoming.length ? upcoming.map(b => <button className="payment-preview" key={b.id} onClick={() => onAction(b.start_date?'loan':'bill',b)}>
           <time dateTime={b.date}>{displayDate(b.date,{day:'numeric'})}<small>{displayDate(b.date,{month:'short'})}</small></time>
           <span>{b.name}</span><b>{money(b.amount,currency)}</b></button>) : <p className="muted-copy">No scheduled payments.</p>}</section>}
-      {!hidden.includes('goals') && <section className="panel phone-only"><div className="panel-heading"><h2>Savings goals</h2>
-        <LinkButton onClick={() => navigate('Budget')}>View goals</LinkButton></div>
-        {goals.length ? goals.map(g => <button className="goal-row" key={g.id} onClick={() => navigate('Budget')}>
+      {!hidden.includes('goals') && goals.length > 0 && <section className="panel phone-only"><div className="panel-heading"><h2>Savings goals</h2>
+        <LinkButton onClick={() => navigate('Savings')}>View goals</LinkButton></div>
+        {goals.length ? goals.map(g => <button className="goal-row" key={g.id} onClick={() => navigate('Savings')}>
           <span className="goal-info"><strong>{g.name}</strong>
             <span className="goal-track"><span style={{width:Math.min(100,g.saved/g.target*100)+'%'}}/></span>
-          </span><b>{Math.round(g.saved/g.target*100)}%</b></button>) : <p className="muted-copy">Set a savings goal in Budget.</p>}</section>}
+          </span><b>{Math.round(g.saved/g.target*100)}%</b></button>) : <p className="muted-copy">Set a savings goal in Savings.</p>}</section>}
     </div>
   </>;
 }

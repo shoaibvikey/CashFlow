@@ -1,6 +1,7 @@
+import { useWorkspaceRoute, visit } from './navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, WalletCards, X } from 'lucide-react';
+import { Layers, PiggyBank, CalendarDays, BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, WalletCards, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, ConfirmAction, EntryForm, Modal, StatusPopup } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
@@ -22,6 +23,7 @@ import './auth.css';
 import './reports.css';
 import './challenges.css';
 import './motion.css';
+import './navigation.css';
 
 const Challenges = React.lazy(() => import('./challenges').then(m => ({default:m.Challenges})));
 const PurchasingPower = React.lazy(() => import('./purchasing-power').then(m => ({default:m.PurchasingPower})));
@@ -30,7 +32,12 @@ const pages = [
   ['Overview',LayoutDashboard], ['Expenses',ReceiptText], ['Reports',BarChart3],
   ['Fixed bills',Repeat2], ['Budget',Wallet], ['Challenges',Trophy], ['Purchasing power',WalletCards],
 ];
-const morePages = [...pages.slice(3), ['Profile',UserRound]];
+const groups = [
+  ['Daily',pages.slice(0,3)],
+  ['Payments',[pages[3],pages[6]]],
+  ['Planning',[pages[4],['Savings',PiggyBank],pages[5]]],
+];
+const morePages = [...groups.slice(1).flatMap(([,items]) => items), ['Profile',UserRound]];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
 function assuranceKey(session) {
@@ -47,7 +54,7 @@ function assuranceKey(session) {
 function App() {
   const [session,setSession] = useState(null), [authReady,setAuthReady] = useState(!supabase);
   const [demo,setDemo] = useState(!supabase), [recovery,setRecovery] = useState(false), [gate,setGate] = useState('loading');
-  const [page,setPage] = useState('Overview'), [data,setData] = useState(emptyData);
+  const [data,setData] = useState(emptyData);
   const [loaded,setLoaded] = useState(false), [loadError,setLoadError] = useState(''), [reload,setReload] = useState(0);
   const [authCheck,setAuthCheck] = useState(0);
   const [currentMonth,setCurrentMonth] = useState(() => localDate().slice(0,7));
@@ -60,6 +67,7 @@ function App() {
   const userId = demo ? null : user?.id;
   const sessionKey = assuranceKey(session);
   const owner = demo ? 'demo' : userId;
+  const {page,entry = ''} = useWorkspaceRoute(owner);
   const preferences = data.settings?.preferences || {};
   useEffect(() => {
     const refreshMonth = () => setCurrentMonth(localDate().slice(0,7));
@@ -143,7 +151,7 @@ function App() {
     return () => clearTimeout(t);
   },[notice]);
   const close = useCallback(() => { if (!busy) setModal(null); },[busy]);
-  function navigate(next) { notify(''); setPage(next); setAccount(false); setModal(null); window.scrollTo(0,0); }
+  function navigate(next,section = '') { visit(next,section); notify(''); setAccount(false); setModal(null); window.scrollTo(0,0); }
   function action(type,item = null,date = null,preset = null) { notify(''); setModal({type,item,date,preset}); setAccount(false); }
   async function mutate(table,method,values,id, silent = false) {
     if (table === 'expenses' && method !== 'delete' && values.ref_type) {
@@ -223,25 +231,27 @@ function App() {
     if (demo) { setDemo(false); setModal(null); setAccount(false); navigate('Overview'); return; }
     const {error} = await supabase.auth.signOut();
     if (error) notify(error.message,'error');
-    else { setPage('Overview'); setData(emptyData()); }
+    else { setData(emptyData()); }
   }
   if (!authReady) return <SkeletonShell page={page}/>;
   if (recovery) return <AuthScreen recovery onRecovered={() => { setRecovery(false); notify('Password updated'); }}/>;
-  if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); setPage('Overview'); }}/>;
+  if (!demo && !user) return <AuthScreen onDemo={() => { setDemo(true); }}/>;
   if (!demo && gate === 'challenge') return <MfaChallenge onVerified={() => setAuthCheck(n => n+1)} onSignOut={signOut}/>;
   if (!demo && gate === 'error') return <main className="center-page"><section className="panel"><h2>Could not verify your session</h2><button className="primary" onClick={() => setAuthCheck(n => n+1)}>Retry</button> <button className="secondary" onClick={signOut}>Sign out</button></section></main>;
   if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <SkeletonShell page={page}/>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
-  const props = {data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
-  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
+  const props = {entry,data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
+  const views = {Overview:Overview, Expenses:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Savings:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
     <aside className="sidebar">
       <button className="sidebar-brand" aria-label="CashFlow home" onClick={() => navigate('Overview')}><Brand/></button>
       <div className="sidebar-scroll">
-        <nav className="nav-list" aria-label="Workspace">{pages.map(([label,Icon]) =>
-          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/>{label}</button>)}</nav>
+        <button className="primary sidebar-add" onClick={() => action('expense')}><Plus size={18}/> Add expense</button>
+        <nav className="nav-list" aria-label="Workspace">{groups.map(([group,items]) => <div className="nav-group" key={group}>
+          <h2>{group}</h2>{items.map(([label,Icon]) =>
+          <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/>{label}</button>)}</div>)}</nav>
       </div>
       <button className="nav-item sidebar-settings" onClick={() => action('settings')}><Settings2 size={20}/>Financial settings</button>
       <div className="sidebar-footer" onKeyDown={e => { if (e.key === 'Escape') {setAccount(false); e.currentTarget.querySelector('button').focus();} }}
@@ -255,7 +265,7 @@ function App() {
       <main className="content">
         {loadError ? <section className="panel"><h2>Could not load your workspace</h2><p className="form-error">{loadError}</p><button className="secondary" onClick={() => {setLoadError('');setReload(n => n+1);}}>Retry</button></section> :
           !loaded || loadedOwner.current !== owner ? <PageSkeleton page={page}/> :
-            <div className="page-enter" key={page}><React.Suspense fallback={<PageSkeleton page={page}/>}><View {...props}/></React.Suspense></div>}
+            <div className="page-enter" key={page + entry}><React.Suspense fallback={<PageSkeleton page={page}/>}><View {...props} savingsOnly={page==='Savings'}/></React.Suspense></div>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">
@@ -268,10 +278,17 @@ function App() {
         <Ellipsis size={23}/><span>More</span></button>
     </nav>
     {modal?.type === 'more' && <Modal title="More" onClose={close}>
-      <nav className="more-links" aria-label="More pages">{morePages.map(([label,Icon]) =>
-        <button key={label} aria-current={page===label?'page':undefined} onClick={() => navigate(label)}>
-          <Icon size={20}/>{label}<ChevronRight size={18}/>
-        </button>)}</nav>
+      <nav className="more-links" aria-label="More pages">
+        {groups.slice(1).map(([group,items]) => <div key={group}>
+          <h3>{group}</h3><div className="menu-grid">{items.map(([label,Icon]) =>
+            <button key={label} aria-current={page===label?'page':undefined} onClick={() => navigate(label)}>
+              <Icon size={21}/>{label==='Purchasing power'?'Credit':label}</button>)}</div>
+        </div>)}
+        <h3>Setup</h3>
+        {[[UserRound,'Profile',() => navigate('Profile')],[CalendarDays,'Income',() => action('income')],
+          [Layers,'Categories',() => action('categories')],[Settings2,'Financial settings',() => action('settings')]].map(([Icon,label,open]) =>
+          <button key={label} onClick={open}><Icon size={19}/>{label}<ChevronRight size={16}/></button>)}
+      </nav>
     </Modal>}
     {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
       <CategoryManager categories={data.categories} expenses={data.expenses} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}

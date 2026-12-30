@@ -1,3 +1,4 @@
+import { useSection } from './navigation';
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarCheck, Check, CircleDollarSign, Info, PiggyBank, Plus, Search, Shield, Trophy } from 'lucide-react';
 import { Modal, money } from './components';
@@ -130,8 +131,9 @@ function EmptyChallenges({ onChoose }) {
 }
 
 export function Challenges({ preferences = {}, saveSettings, busy }) {
-  const [selected, setSelected] = useState(null);
-  const [catalog, setCatalog] = useState(false);
+  const [view, setView] = useSection('challenge','mine');
+  const [list,selected] = view.split('/');
+  const catalog = list === 'catalog';
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
   const saving = useRef(false);
@@ -155,10 +157,10 @@ export function Challenges({ preferences = {}, saveSettings, busy }) {
       return false;
     } finally { saving.current = false; }
   }
-  function open(key) { setError(''); setSelected(key); window.scrollTo(0, 0); }
+  function open(key) { setError(''); setView(key ? list + '/' + key : list); window.scrollTo(0, 0); }
   function about(challenge) { setError(''); setInfo(challenge); }
   function showCatalog(value) {
-    setError(''); setSelected(null); setCatalog(value); window.scrollTo(0, 0);
+    setError(''); setView(value ? 'catalog' : 'mine'); window.scrollTo(0, 0);
   }
   return <>
     <div className="page-heading challenge-heading"><h1>{catalog && !current ? 'Take challenge' : 'Challenges'}</h1>
@@ -193,8 +195,8 @@ export function Challenges({ preferences = {}, saveSettings, busy }) {
       busy={busy} error={error} onClose={closeInfo} onSave={async next => {
         if (await save(info.key, next)) {
           closeInfo();
-          setCatalog(false);
-          open(info.key);
+          setView('mine/' + info.key);
+          window.scrollTo(0,0);
         }
       }}/>}
   </>;

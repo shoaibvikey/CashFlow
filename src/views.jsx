@@ -1,5 +1,6 @@
+import { useSection } from './navigation';
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
+import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, Landmark, Layers, Plus, Repeat2, Search, Settings2, Sparkles, Target } from 'lucide-react';
 import { displayDate, localDate, monthLabel } from './data';
 import { CategoryBadge, Empty, ExpenseDateField, ExpenseList, Modal, PaymentFields, money } from './components';
 import { Goals } from './personal';
@@ -20,9 +21,10 @@ export function totals(data, month) {
   const activeLoans = data.loans.filter(l => loanStatus(l, month) === 'Active');
   const borrowings = borrowingsForMonth(data,month);
   const dueBills = data.bills.filter(b => billDueInMonth(b,data.settings,month));
-  const fixed = sum(dueBills) + sum(activeLoans) + sum(borrowings);
+
   const spent = sum(expenses);
   const flow = monthlyCashFlow(data,month);
+  const fixed = sum(flow.obligations);
   const salary = flow.income.total;
   const available = flow.available;
   const now = new Date();
@@ -67,8 +69,8 @@ function QuickEntry({ data, onQuickAdd, onAction, busy }) {
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>;
 }
-export function Expenses({ data, onAction, onQuickAdd, busy }) {
-  const [quick,setQuick] = useState(false);
+export function Expenses({ data, onAction, onQuickAdd, busy, entry }) {
+  const [quick,setQuick] = useSection('quick',entry==='quick');
   const [search, setSearch] = useState(''), [month,setMonth] = useState(localDate().slice(0,7)), [category,setCategory] = useState('');
   const list = data.expenses.filter(e => (!month || e.date.startsWith(month)) && (!category || e.category_id === category) &&
     ((e.note || '') + ' ' + (data.categories.find(c => c.id === e.category_id)?.name || '')).toLowerCase().includes(search.toLowerCase()))
@@ -76,8 +78,7 @@ export function Expenses({ data, onAction, onQuickAdd, busy }) {
   return <>
     <div className="page-heading"><h1>Expenses</h1>
       <div className="inline-actions">
-        <button className="secondary" onClick={() => onAction('categories')}><Layers size={17}/> Categories</button>
-        <button className="primary desktop-only" onClick={() => onAction('expense')}><Plus size={18}/> Add expense</button>
+        <button className="secondary desktop-only" onClick={() => onAction('categories')}><Layers size={17}/> Categories</button>
       </div>
     </div>
     <div className="expense-workspace">
@@ -286,8 +287,8 @@ function CreditReport({ data, month, navigate }) {
   </section>;
 }
 export function Reports({ data, onAction, navigate, saveSettings, busy }) {
-  const [month,setMonth] = useState(localDate().slice(0,7)), [selected,setSelected] = useState('');
-  const [section,setSection] = useState('Cash flow');
+  const [month,setMonth] = useSection('reportMonth',localDate().slice(0,7)), [selected,setSelected] = useState('');
+  const [section,setSection] = useSection('report','Cash flow');
   const [showBreakdown,setShowBreakdown] = useState(false);
   const closeDay = useCallback(() => setSelected(''), []);
   const t = totals(data,month), currency = data.settings.currency;
@@ -306,7 +307,7 @@ export function Reports({ data, onAction, navigate, saveSettings, busy }) {
   }
   return <>
     <div className="page-heading reports-heading"><h1>Reports</h1>
-      <button className="secondary" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button></div>
+      <button className="secondary desktop-only" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button></div>
     <div className="report-controls">
       <div className="segmented report-switch" role="group" aria-label="Report type">
         {['Cash flow','Spending','Payments'].map(label => <button key={label} aria-pressed={section===label}
@@ -371,21 +372,21 @@ export function Reports({ data, onAction, navigate, saveSettings, busy }) {
 }
 export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
-  const [tab,setTab] = useState(t.flow.obligations.length || t.flow.statements.length ? 'due' : 'bills'), [selectedLoan,setSelectedLoan] = useState(null);
+  const [tab,setTab] = useSection('bills',t.flow.obligations.length || t.flow.statements.length ? 'due' : 'bills'), [selectedLoan,setSelectedLoan] = useState(null);
   const loan = data.loans.find(l => l.id === selectedLoan);
   const progress = loan && loanProgress(loan,month);
   return <>
     <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
     <div className="segmented bills-tabs" role="group" aria-label="Fixed bills view">
-      <button className={tab==='due'?'selected':''} aria-pressed={tab==='due'} onClick={() => setTab('due')}>This month</button>
-      <button className={tab==='bills'?'selected':''} aria-pressed={tab==='bills'} onClick={() => setTab('bills')}>Recurring</button>
-      <button className={tab==='loans'?'selected':''} aria-pressed={tab==='loans'} onClick={() => setTab('loans')}>Loans</button>
-      <button className={tab==='borrowings'?'selected':''} aria-pressed={tab==='borrowings'} onClick={() => setTab('borrowings')}>Borrowed</button>
+      <button className={tab==='due'?'selected':''} aria-pressed={tab==='due'} onClick={() => setTab('due')}><CalendarDays size={18}/>This month</button>
+      <button className={tab==='bills'?'selected':''} aria-pressed={tab==='bills'} onClick={() => setTab('bills')}><Repeat2 size={18}/>Recurring</button>
+      <button className={tab==='loans'?'selected':''} aria-pressed={tab==='loans'} onClick={() => setTab('loans')}><Landmark size={18}/>Loans</button>
+      <button className={tab==='borrowings'?'selected':''} aria-pressed={tab==='borrowings'} onClick={() => setTab('borrowings')}><HandCoins size={18}/>Borrowed</button>
     </div>
     {tab === 'due' ? <>
     <PaymentReminders flow={t.flow} data={data} onIncome={() => onAction('income')}
       onPay={row => onAction('expense',null,localDate(),row)} onCredit={() => navigate('Purchasing power')}/>
-    <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Recurring bills" value={money(sum(t.dueBills),currency)} detail={t.dueBills.length + ' recurring bills'}/>
+    <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Recurring bills" value={money(sum(t.flow.obligations.filter(row => row.type==='bill')),currency)} detail={t.dueBills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
       <Metric icon={HandCoins} tone="teal" label="Borrowings due" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
     </> : tab === 'bills' ? <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
@@ -416,12 +417,19 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
     </Modal>}
   </>;
 }
-export function Budget({ data, onAction, saveSettings, busy }) {
+export function Budget({ data, onAction, saveSettings, busy, savingsOnly, navigate }) {
+  if (savingsOnly) return <>
+    <div className="page-heading"><h1>Savings</h1><button className="secondary" onClick={() => navigate('Budget')}><CircleDollarSign size={17}/> Budget</button></div>
+    <div className="report-pair budget-saving">
+      <SavingsTracker data={data} month={localDate().slice(0,7)} saveSettings={saveSettings} busy={busy}/>
+      <Goals data={data} saveSettings={saveSettings} busy={busy}/>
+    </div>
+  </>;
   const currency = data.settings.currency, t = totals(data,localDate().slice(0,7));
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
     <div className="page-heading budget-heading"><h1>Budget</h1>
-      <div className="inline-actions"><button className="secondary" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button>
+      <div className="inline-actions"><button className="secondary desktop-only" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button>
       <button className="primary" onClick={() => onAction('income')}>Edit income</button></div></div>
     <div className="budget-columns">
     <section className="panel income"><div className="panel-heading"><div><h2>Monthly income</h2></div><CircleDollarSign size={22}/></div>
@@ -436,13 +444,13 @@ export function Budget({ data, onAction, saveSettings, busy }) {
     </section>
     <section className="panel"><div className="panel-heading"><div><h2>Action plan</h2></div><Sparkles size={22}/></div>
       <div className="advice"><ArrowDownLeft size={19}/><p>{t.salary ? 'Remaining savings plan · ' + money(t.flow.savings.remainingPlan,currency) : 'Set your monthly income to calculate your budget.'}</p></div>
-      {t.salary > 0 && <div className="advice"><Target size={19}/><p>Safe to spend today · {money(t.safe,currency,2)}. Calculated after savings, commitments and spending.</p></div>}
-      {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Your fixed commitments exceed the 50% needs target. Review recurring costs.' : 'Your fixed commitments are within the 50% needs target.'}</p></div>}
+      {t.salary > 0 && <div className="advice"><Target size={19}/><p>Safe to spend today · {money(t.safe,currency,2)}</p></div>}
+      {t.salary > 0 && <div className="advice"><Target size={19}/><p>{t.fixed > t.salary*.5 ? 'Fixed costs exceed the 50% needs target.' : 'Fixed costs fit the 50% needs target.'}</p></div>}
     </section>
     </div>
-    <div className="report-pair budget-saving">
-    <SavingsTracker data={data} month={localDate().slice(0,7)} saveSettings={saveSettings} busy={busy}/>
-    <Goals data={data} saveSettings={saveSettings} busy={busy}/>
+    <div className="planning-links">
+      <button onClick={() => navigate('Savings')}><Target size={21}/> Savings & goals <ChevronRight size={17}/></button>
+      <button onClick={() => navigate('Challenges')}><Sparkles size={21}/> Challenges <ChevronRight size={17}/></button>
     </div>
   </>;
 }

@@ -1,3 +1,4 @@
+import { useSection } from './navigation';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LayoutDashboard, ShieldCheck, TrendingUp } from 'lucide-react';
 import { Brand, Modal, StatusPopup } from './components';
@@ -33,9 +34,10 @@ function SavingsIllustration() {
 }
 
 export function AuthScreen({ recovery = false, onRecovered, onDemo }) {
-  const [mode,setMode] = useState('signin'), [email,setEmail] = useState(''), [password,setPassword] = useState('');
+  const [mode,setMode] = useSection('authMode','signin'), [email,setEmail] = useState(''), [password,setPassword] = useState('');
   const [name,setName] = useState(''), [visible,setVisible] = useState(false), [busy,setBusy] = useState(false);
   const [error,setError] = useState(''), [notice,setNotice] = useState('');
+  useEffect(() => { setPassword(''); setVisible(false); setNotice(''); setError(''); },[mode]);
   const redirect = window.location.origin + window.location.pathname;
   async function providerSignIn(provider) {
     setBusy(true); setError('');

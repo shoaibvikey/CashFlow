@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { CreditCard, HandCoins, Plus, WalletCards } from 'lucide-react';
-import { ConfirmAction, Empty, Modal, money } from './components';
+import { ConfirmAction, Empty, Modal, OptionalMark, money } from './components';
 import { id, localDate, displayDate, monthLabel } from './data';
 import { creditStatements, creditSummary, loanCreditAccount } from './payments';
 
@@ -46,7 +46,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
     repayments.some(r => r.accountId === selected.id) || data.loans.some(l => loanCreditAccount(data,l.id) === selected.id) ||
     data.bills.some(b => prefs.billCreditAccounts?.[b.id] === selected.id));
   return <>
-    <div className="page-heading"><h1>Purchasing power</h1>
+    <div className="page-heading"><h1><span className="desktop-only">Purchasing power</span><span className="phone-only">Credit</span></h1>
       <button className="primary" onClick={() => open('account')}><Plus size={18}/> Add account</button></div>
     <section className="panel credit-summary">
       <small>Available credit</small><strong>{cash(accounts.reduce((n,a) => n+a.available,0))}</strong>
@@ -70,7 +70,7 @@ export function PurchasingPower({ data, saveSettings, busy }) {
         {linked && <input type="hidden" name="type" value={selected.type}/>}
         <label>Credit limit<input type="number" name="limit" min="0.01" max="999999999999" step="0.01" required defaultValue={selected?.limit || ''}/></label>
         <label>Opening balance<input type="number" name="openingBalance" min="0" max="999999999999" step="0.01" required defaultValue={selected?.openingBalance || 0}/></label>
-        <label>Opening balance due month <small className="optional">(optional)</small>
+        <label><span>Opening balance due month <OptionalMark/></span>
           <input type="month" name="openingDueMonth" defaultValue={selected?.openingDueMonth || ''}/></label>
         <p className="form-hint">Opening balance is debt from before you started tracking this account.</p>
         {error && <p className="form-error" role="alert">{error}</p>}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, CalendarDays } from 'lucide-react';
+import { Check, ChevronRight, CalendarDays } from 'lucide-react';
 import { Modal, money } from './components';
 import { incomeForMonth } from './cashflow';
 import { localDate, monthLabel } from './data';
@@ -40,7 +40,7 @@ export function IncomeCheckIn({ data, onClose, onSave, busy }) {
     </form>
   </Modal>;
 }
-export function PaymentReminders({ data, flow, onPay, onIncome, onCredit, compact = false }) {
+export function PaymentReminders({ data, flow, onPay, onIncome, onCredit, onViewBills, compact = false }) {
   const [expanded,setExpanded] = useState(false);
   const month = localDate().slice(0,7);
   const {obligations:rows,statements:creditDue} = flow;
@@ -48,9 +48,16 @@ export function PaymentReminders({ data, flow, onPay, onIncome, onCredit, compac
   const ordered = [...pending,...rows.filter(r => r.paid)];
   const limit = compact ? 3 : 5;
   const visible = expanded ? ordered : ordered.slice(0,limit);
-  return <section className="panel payment-reminders">
+  const count = pending.length + creditDue.length;
+  const needsIncome = typeof data.settings.preferences?.worksShifts !== 'boolean' || (data.settings.preferences.worksShifts && !incomeForMonth(data,month).confirmed);
+  return <>
+    {compact && (count > 0 || needsIncome) && <div className="home-due phone-only">
+      {needsIncome && <button onClick={onIncome}>Confirm monthly income <ChevronRight size={16}/></button>}
+      {count > 0 && <button onClick={onViewBills}><CalendarDays size={18}/>{count} pending {count===1?'payment':'payments'}<ChevronRight size={16}/></button>}
+    </div>}
+    <section className={'panel payment-reminders' + (compact?' desktop-only':'')}>
     <div className="panel-heading"><h2>Payments this month</h2><small>{pending.length + creditDue.length} pending</small></div>
-    {(typeof data.settings.preferences?.worksShifts !== 'boolean' || (data.settings.preferences.worksShifts && !incomeForMonth(data,month).confirmed)) && <button className="text-button" onClick={onIncome}>Confirm monthly income</button>}
+    {needsIncome && <button className="text-button" onClick={onIncome}>Confirm monthly income</button>}
     {rows.length ? visible.map(row => <div className="reminder-row" key={row.type + row.id}>
       <span className="metric-icon blue">{row.paid ? <Check size={18}/> : <CalendarDays size={18}/>}</span>
       <span className="item-copy"><strong>{row.name}</strong><small>{row.paid ? 'Paid' : 'Pending'} · {row.day ? 'Due day ' + row.day : 'This month'}{row.account ? ' · ' + row.account.name : ''}</small></span>
@@ -65,5 +72,5 @@ export function PaymentReminders({ data, flow, onPay, onIncome, onCredit, compac
         <b>{money(s.remaining,data.settings.currency,2)}</b><button className="secondary" onClick={onCredit}>Manage</button>
       </div>)}
     </div>}
-  </section>;
+  </section></>;
 }

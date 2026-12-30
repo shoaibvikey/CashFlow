@@ -1,3 +1,4 @@
+import { useDialogBack } from './navigation';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, ArrowUpRight, ChevronRight, Wallet, Utensils, Car, ShoppingBag, Zap, HeartPulse, Layers, Pencil, Trash2, Plus, CalendarDays, CircleCheck, AlertCircle } from 'lucide-react';
@@ -25,18 +26,27 @@ export function CategoryBadge({ category }) {
     <span>{category?.name || 'Uncategorized'}</span>
   </span>;
 }
+export function OptionalMark() {
+  return <><span className="optional-mark" aria-hidden="true">*</span><span className="sr-only"> (optional)</span></>;
+}
 export function money(value, currency = 'INR', decimals = 0) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: decimals, minimumFractionDigits: decimals }).format(Number(value) || 0);
 }
 export function Modal({ title, subtitle, onClose, children, wide = false }) {
   const ref = useRef(null);
+  function dismiss() {
+    const cancel = ref.current?.querySelector('.confirm-action [data-cancel]');
+    if (cancel) cancel.click();
+    else onClose();
+  }
+  useDialogBack(dismiss);
   useEffect(() => {
     const previous = document.activeElement;
     const original = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     ref.current?.focus();
     function key(e) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') dismiss();
       if (e.key === 'Tab') {
         const els = [...(ref.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]') || [])];
         if (!els.length) return;
@@ -74,7 +84,7 @@ export function ConfirmAction({ message, onConfirm, onCancel, busy, confirmLabel
   },[]);
   return <div className="confirm-action" ref={ref} tabIndex={-1}>
     <h3>{message}</h3><p>This cannot be undone.</p>
-    <div className="modal-actions"><button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+    <div className="modal-actions"><button type="button" className="secondary" data-cancel onClick={onCancel}>Cancel</button>
       <button type="button" className="danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
   </div>;
 }
@@ -113,14 +123,14 @@ export function PaymentFields({ preferences = {}, value, onChange, data, date, e
       <option value="" disabled>Select payment method</option>
       {paymentMethods.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
     </select></label>
-    {isCreditMethod(value.method) && <label>Credit account <small className="optional">(optional)</small>
+    {isCreditMethod(value.method) && <label><span>Credit account <OptionalMark/></span>
       <select name="payment_account_id" required={accounts.length > 0} value={value.accountId || ''} onChange={e => onChange({...value,accountId:e.target.value,loanId:''})}>
         <option value="">{accounts.length ? 'Select account' : 'Unassigned'}</option>
         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
       {!accounts.length && <small className="form-hint">Add an account in Purchasing power to track its balance.</small>}
     </label>}
-    {!hideLoanLink && isCreditMethod(value.method) && value.accountId && !!loans.length && <label>Link EMI <small className="optional">(optional)</small>
+    {!hideLoanLink && isCreditMethod(value.method) && value.accountId && !!loans.length && <label><span>Link EMI <OptionalMark/></span>
       <select name="loan_id" value={loans.some(l => l.id === value.loanId) ? value.loanId : ''} onChange={e => onChange({...value,loanId:e.target.value})}>
         <option value="">Regular expense</option>
         {loans.map(l => <option key={l.id} value={l.id}>{l.name} · {l.amount}</option>)}
@@ -202,7 +212,24 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
         <small className="form-hint">This payment only changes the amount recorded for this month.</small>
       </fieldset>}
       <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required readOnly={!!bill && billAmountMode === 'usual'} value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} placeholder="0.00"/></label>
-      {(obligations.length > 0 || reference) && <label>Fixed payment <small className="optional">(optional)</small>
+      {!!suggested.length && <div className="category-suggestions"><span className="sr-only">Favorites & recent</span><div>{suggested.map(c =>
+        <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
+      <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
+        <option value="" disabled>Select a category</option>
+        {active.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select></label>
+      {!active.length && <p className="form-hint">Create a category before adding an expense.</p>}
+    </>}
+    {(type === 'bill' || type === 'loan') && <label>Name<input name="name" maxLength={100} required list={type==='bill'?'bill-suggestions':undefined} defaultValue={item?.name || ''} placeholder={type === 'loan' ? 'e.g. Car loan' : 'e.g. Rent'}/></label>}
+    {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
+      <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
+    {type === 'expense' && <>
+      <ExpenseDateField value={expenseDate} onChange={setExpenseDate}/>
+      <PaymentFields preferences={preferences} value={payment} onChange={setPayment} data={data} date={expenseDate} expenseId={item?.id} hideLoanLink={!!reference}/>
+      <label><span>Note <OptionalMark/></span><input name="note" maxLength={100} value={expenseNote} onChange={e => setExpenseNote(e.target.value)} placeholder="Add a note"/></label>
+      {(obligations.length > 0 || reference) && <details className="expense-link" open={!!reference}>
+        <summary><CalendarDays size={16}/>{reference ? 'Linked payment' : 'Link a fixed payment'}<ChevronRight size={16}/></summary>
+        <label><span className="sr-only">Fixed payment</span>
         <select value={reference ? reference.type + ':' + reference.id + ':' + reference.month : ''}
           onChange={e => {
             const row = obligations.find(o => o.type + ':' + o.id + ':' + o.month === e.target.value);
@@ -219,22 +246,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
           {reference && !obligations.some(o => o.type === reference.type && o.id === reference.id && o.month === reference.month) &&
             <option value={reference.type + ':' + reference.id + ':' + reference.month}>Linked payment · {reference.month}</option>}
           {obligations.map(o => <option key={o.type + o.id} value={o.type + ':' + o.id + ':' + o.month}>{o.name} · {money(o.amount,settings.currency,2)}</option>)}
-        </select></label>}
-      {!!suggested.length && <div className="category-suggestions"><span>Favorites & recent</span><div>{suggested.map(c =>
-        <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
-      <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
-        <option value="" disabled>Select a category</option>
-        {active.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select></label>
-      {!active.length && <p className="form-hint">Create a category before adding an expense.</p>}
-    </>}
-    {(type === 'bill' || type === 'loan') && <label>Name<input name="name" maxLength={100} required list={type==='bill'?'bill-suggestions':undefined} defaultValue={item?.name || ''} placeholder={type === 'loan' ? 'e.g. Car loan' : 'e.g. Rent'}/></label>}
-    {type !== 'settings' && type !== 'expense' && <label>{type === 'loan' ? 'Monthly EMI' : 'Amount'}
-      <input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required defaultValue={item?.amount || ''} placeholder="0.00"/></label>}
-    {type === 'expense' && <>
-      <ExpenseDateField value={expenseDate} onChange={setExpenseDate}/>
-      <PaymentFields preferences={preferences} value={payment} onChange={setPayment} data={data} date={expenseDate} expenseId={item?.id} hideLoanLink={!!reference}/>
-      <label><span>Note <small className="optional">(optional)</small></span><input name="note" maxLength={100} value={expenseNote} onChange={e => setExpenseNote(e.target.value)} placeholder="What was this for?"/></label>
+        </select></label></details>}
       {suggestedReference && !payment.loanId && <p className="form-hint">This will also mark {suggestedReference.name} as paid.
         <button type="button" className="text-button" onClick={() => setUnlinked(true)}>Keep as regular expense</button></p>}
     </>}
@@ -245,9 +257,9 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
       </select></label>
       <label>First billing month<input type="month" name="startMonth" required
         defaultValue={billSchedule(item || {},settings).startMonth || localDate().slice(0,7)}/></label>
-      <label><span>Due day <small className="optional">(optional)</small></span>
+      <label><span>Due day <OptionalMark/></span>
       <input name="due_day" type="number" min="1" max="31" step="1" inputMode="numeric" defaultValue={item?.due_day || ''} placeholder="1–31"/></label>
-      <label>Expected credit account <small className="optional">(optional)</small>
+      <label><span>Expected credit account <OptionalMark/></span>
         <select name="billCreditAccountId" defaultValue={preferences.billCreditAccounts?.[item?.id] || ''}>
           <option value="">Cash / UPI</option>
           {(preferences.creditAccounts || []).map(a => <option key={a.id} value={a.id}>{a.name} · {paymentLabel(a.type)}</option>)}
@@ -255,7 +267,7 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
     {type === 'loan' && <>
       <label>Total installments<input name="installments" type="number" min="1" max="1200" step="1" required defaultValue={item?.installments || ''}/></label>
       <label>First installment month<input name="start_date" type="month" required defaultValue={item?.start_date?.slice(0,7) || localDate().slice(0,7)}/></label>
-      <label>EMI credit account <small className="optional">(optional)</small>
+      <label><span>EMI credit account <OptionalMark/></span>
         <select name="loanCreditAccountId" defaultValue={item ? preferences.loanCreditAccounts?.[item.id] || '' : ''}>
           <option value="">Other loan</option>
           {(preferences.creditAccounts || []).map(a => <option key={a.id} value={a.id}>{a.name} · {paymentLabel(a.type)}</option>)}
@@ -271,8 +283,8 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className={'modal-actions' + (onDelete ? ' edit-actions' : '')}>
-      {onDelete && <button type="button" className="danger-outline" disabled={busy} onClick={onDelete}>Delete {type}</button>}
-      <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+      {onDelete && <button type="button" className="danger-outline" disabled={busy} onClick={onDelete} aria-label={'Delete '+type}><Trash2 className="phone-only" size={18}/><span className="desktop-only">Delete {type}</span></button>}
+      <button type="button" className="secondary" data-cancel onClick={onCancel}>Cancel</button>
       <button className="primary" disabled={busy || (type === 'expense' && !active.length)}>{busy ? 'Saving…' : item ? 'Save changes' : type === 'settings' ? 'Save settings' : 'Add ' + type}</button></div>
   </form>;
 }
@@ -319,7 +331,7 @@ export function CategoryManager({ categories, expenses, onChange, busy }) {
     </label>}
     {affected > 0 && !categories.some(c => c.id !== deleting.id && !c.archived) && <p className="form-hint">Add another category first to keep these expenses.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="modal-actions"><button type="button" className="secondary" onClick={() => {setDeleting(null);setError('');}}>Cancel</button>
+    <div className="modal-actions"><button type="button" className="secondary" data-cancel onClick={() => {setDeleting(null);setError('');}}>Cancel</button>
       <button className="danger" disabled={busy || (affected > 0 && !replacement)}>Confirm delete</button></div>
   </form>;
   return <div className="category-manager">
