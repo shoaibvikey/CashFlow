@@ -144,7 +144,7 @@ export function PaymentFields({ preferences = {}, value, onChange, data, date, e
     {!isCreditMethod(value.method) && <input type="hidden" name="payment_account_id" value=""/>}
   </div>;
 }
-export function EntryForm({ type, item, preset, categories, settings, date, preferences = {}, expenses = [], data, onSave, onCancel, onDelete, busy }) {
+export function EntryForm({ type, item, preset, categories, settings, date, preferences = {}, data, onSave, onCancel, onDelete, busy }) {
   const [error, setError] = useState('');
   const active = categories.filter(c => !c.archived || c.id === item?.category_id);
   const [category, setCategory] = useState(item?.category_id || active[0]?.id || '');
@@ -166,15 +166,6 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
   const matches = !reference && !unlinked && expenseNote.trim() ? obligations.filter(o =>
     o.name?.trim().toLowerCase() === expenseNote.trim().toLowerCase() && Number(o.amount) === Number(expenseAmount)) : [];
   const suggestedReference = matches.length === 1 ? matches[0] : null;
-  const recentIds = [...new Set([...expenses].sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || '')).map(e => e.category_id))];
-  const suggested = [...active].sort((a,b) => {
-    const rank = c => {
-      const favorite = (preferences.favoriteCategories || []).indexOf(c.id);
-      const recent = recentIds.indexOf(c.id);
-      return favorite >= 0 ? favorite : recent >= 0 ? 100 + recent : 1000;
-    };
-    return rank(a) - rank(b);
-  }).slice(0,4);
   async function submit(e) {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -217,8 +208,6 @@ export function EntryForm({ type, item, preset, categories, settings, date, pref
         <small className="form-hint">This payment only changes the amount recorded for this month.</small>
       </fieldset>}
       <label className="amount-entry">Amount ({settings.currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="999999999999" step="0.01" required readOnly={!!bill && billAmountMode === 'usual'} value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} placeholder="0.00"/></label>
-      {!!suggested.length && <div className="category-suggestions"><span className="sr-only">Favorites & recent</span><div>{suggested.map(c =>
-        <button type="button" key={c.id} aria-pressed={category===c.id} onClick={() => setCategory(c.id)}><CategoryIcon name={c.name} size={16}/>{c.name}</button>)}</div></div>}
       <label>Category<select name="category_id" value={category} onChange={e => setCategory(e.target.value)} required>
         <option value="" disabled>Select a category</option>
         {active.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

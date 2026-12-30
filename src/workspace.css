@@ -113,7 +113,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 }
 @media (hover: hover) {
   .transaction:hover, .payment-preview:hover, .profile-links button:hover, .goal-row:hover { color: var(--purple-dark); }
-  button.metric-card:hover, .preference-options button:hover, .category-suggestions button:hover { border-color: var(--purple); }
+  button.metric-card:hover, .preference-options button:hover { border-color: var(--purple); }
 }
 @media (max-width: 1100px) {
   :root { --gap: 14px; --pad: 17px; }
