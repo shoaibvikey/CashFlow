@@ -336,10 +336,23 @@ export function Reports({ data, onAction, navigate, saveSettings, busy }) {
 export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   const [tab,setTab] = useSection('bills',t.flow.obligations.length || t.flow.statements.length ? 'due' : 'bills'), [selectedLoan,setSelectedLoan] = useState(null);
+  const [chooseAdd,setChooseAdd] = useState(false), [addBorrowing,setAddBorrowing] = useState(false);
+  const closeChooser = useCallback(() => setChooseAdd(false), []);
+  const borrowingOpened = useCallback(() => setAddBorrowing(false), []);
+  function chooseType(type) {
+    setChooseAdd(false);
+    setTab(type === 'bill' ? 'bills' : type === 'loan' ? 'loans' : 'borrowings');
+    if (type === 'borrow') setAddBorrowing(true);
+    else onAction(type);
+  }
   const loan = data.loans.find(l => l.id === selectedLoan);
   const progress = loan && loanProgress(loan,month);
   return <>
-    <div className="page-heading"><div><h1>Fixed bills</h1></div></div>
+    <div className="page-heading"><h1>Fixed bills</h1>
+      <button className="primary fixed-add-button" aria-label="Add fixed payment" onClick={() => setChooseAdd(true)}><Plus size={21}/></button></div>
+    <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Recurring bills" value={money(sum(t.flow.obligations.filter(row => row.type==='bill')),currency)} detail={t.dueBills.length + ' recurring bills'}/>
+      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
+      <Metric icon={HandCoins} tone="teal" label="Borrowings due" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
     <div className="segmented bills-tabs" role="group" aria-label="Fixed bills view">
       <button className={tab==='due'?'selected':''} aria-pressed={tab==='due'} onClick={() => setTab('due')}><CalendarDays size={18}/>This month</button>
       <button className={tab==='bills'?'selected':''} aria-pressed={tab==='bills'} onClick={() => setTab('bills')}><Repeat2 size={18}/>Recurring</button>
@@ -349,11 +362,8 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
     {tab === 'due' ? <>
     <PaymentReminders flow={t.flow} data={data} onIncome={() => onAction('income')}
       onPay={row => onAction('expense',null,localDate(),row)} onCredit={() => navigate('Purchasing power')}/>
-    <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Recurring bills" value={money(sum(t.flow.obligations.filter(row => row.type==='bill')),currency)} detail={t.dueBills.length + ' recurring bills'}/>
-      <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
-      <Metric icon={HandCoins} tone="teal" label="Borrowings due" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
     </> : tab === 'bills' ? <section className="panel"><div className="panel-heading"><h2>Recurring bills</h2>
-      <button className="primary" onClick={() => onAction('bill')}><Plus size={18}/> Add bill</button></div>
+      </div>
       {data.bills.length ? data.bills.map(b => {
         const schedule = billSchedule(b,data.settings);
         return <div className="item-row" key={b.id}><span className="metric-icon violet"><Repeat2 size={18}/></span>
@@ -361,8 +371,7 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
           <b>{money(b.amount,currency,2)}</b><button className="text-button" aria-label={'Edit '+b.name} onClick={() => onAction('bill',b)}>Edit</button></div>;
       }) : <Empty title="No recurring bills">Add rent, subscriptions or other recurring bills.</Empty>}
     </section>
-    : tab === 'borrowings' ? <Borrowings data={data} saveSettings={saveSettings} busy={busy}/> : <section className="panel"><div className="panel-heading"><h2>Loans</h2>
-      <button className="secondary" onClick={() => onAction('loan')}><Plus size={16}/> Add loan</button></div>
+    : tab === 'borrowings' ? <Borrowings data={data} saveSettings={saveSettings} busy={busy} hideAdd addRequest={addBorrowing} onAddHandled={borrowingOpened}/> : <section className="panel"><div className="panel-heading"><h2>Loans</h2></div>
       {data.loans.length ? data.loans.map(l => {
         const p = loanProgress(l,month);
         return <button className="loan-row" key={l.id} onClick={() => setSelectedLoan(l.id)}>
@@ -370,6 +379,10 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
           <small>{p.status} · {p.completed} of {p.total} installments</small></span><b>{money(l.amount,currency,2)}</b><ChevronRight size={18}/></button>;
       }) : <Empty title="No loans added">Track a loan and its monthly EMI here.</Empty>}
     </section>}
+    {chooseAdd && <Modal title="Add fixed payment" onClose={closeChooser}>
+      <div className="fixed-add-options">{[[Repeat2,'Recurring bill','bill'],[Landmark,'Loan','loan'],[HandCoins,'Borrowed amount','borrow']].map(([Icon,label,type]) =>
+        <button key={type} className="secondary" onClick={() => chooseType(type)}><Icon size={20}/>{label}<ChevronRight size={17}/></button>)}</div>
+    </Modal>}
     {loan && <Modal title={loan.name} onClose={() => setSelectedLoan(null)}>
       <div className="daily-total"><small>Monthly installment</small><strong>{money(loan.amount,currency,2)}</strong></div>
       <div className="loan-progress"><div><strong>{progress.completed} of {progress.total} installments</strong><span>{progress.status}</span></div>

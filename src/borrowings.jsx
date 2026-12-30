@@ -1,13 +1,19 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { HandCoins, Plus } from 'lucide-react';
 import { ConfirmAction, Empty, Modal, money } from './components';
 import { id, localDate, monthLabel } from './data';
 import { validBorrowings } from './budget-calculations';
 import { referenceMatches } from './cashflow';
 
-export function Borrowings({ data, saveSettings, busy }) {
+export function Borrowings({ data, saveSettings, busy, addRequest = false, onAddHandled, hideAdd = false }) {
   const currentMonth = localDate().slice(0,7);
   const [editing,setEditing] = useState(null), [confirm,setConfirm] = useState(false), [error,setError] = useState('');
+  useEffect(() => {
+    if (addRequest) {
+      setEditing({borrowedMonth:currentMonth,month:currentMonth}); setError('');
+      onAddHandled?.();
+    }
+  },[addRequest,currentMonth,onAddHandled]);
   const preferences = data.settings.preferences || {};
   const all = Array.isArray(preferences.borrowings) ? preferences.borrowings : [];
   const linked = b => data.expenses.some(e => referenceMatches(e,{type:'borrow',id:b.id,month:b.month}));
@@ -40,7 +46,7 @@ export function Borrowings({ data, saveSettings, busy }) {
   }
   return <section className="panel spaced">
     <div className="panel-heading"><h2>Borrowed money</h2>
-      <button className="secondary" onClick={() => {setEditing({borrowedMonth:currentMonth,month:currentMonth});setError('');}}><Plus size={16}/> Add borrowing</button></div>
+      {!hideAdd && <button className="secondary" onClick={() => {setEditing({borrowedMonth:currentMonth,month:currentMonth});setError('');}}><Plus size={16}/> Add borrowing</button>}</div>
     {rows.length ? groups.filter(([,items]) => items.length).map(([label,items]) => <div key={label}>
       <h3 className="borrowing-group-title">{label}</h3>
       {items.map(b => <div className="item-row" key={b.id}>
