@@ -37,7 +37,9 @@ const groups = [
   ['Payments',[pages[3],pages[6]]],
   ['Planning',[pages[4],['Savings',PiggyBank],pages[5]]],
 ];
-const morePages = groups.slice(1).flatMap(([,items]) => items);
+const mobilePages = [pages[0],pages[3],pages[2]];
+const mobileMoreGroups = [['Payments',[pages[1],pages[6]]],groups[2]];
+const morePages = mobileMoreGroups.flatMap(([,items]) => items);
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
 function assuranceKey(session) {
@@ -267,17 +269,17 @@ function App() {
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">
-      {pages.slice(0,3).map(([target,Icon],index) => <React.Fragment key={target}>
+      {mobilePages.map(([target,Icon],index) => <React.Fragment key={target}>
         {index===2 && <button className="mobile-add" aria-label="Add expense" onClick={() => action('expense')}><Plus size={26}/></button>}
         <button className={page===target?'active':''}
-          aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={22}/><span>{target==='Overview'?'Home':target}</span></button>
+          aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={22}/><span>{target==='Overview'?'Home':target==='Fixed bills'?'Bills':target}</span></button>
       </React.Fragment>)}
       <button aria-haspopup="dialog" aria-expanded={modal?.type==='more'} className={morePages.some(([p])=>p===page)?'active':''} onClick={() => action('more')}>
         <Ellipsis size={23}/><span>More</span></button>
     </nav>
     {modal?.type === 'more' && <Modal title="More" onClose={close}>
       <nav className="more-links" aria-label="More pages">
-        {groups.slice(1).map(([group,items]) => <div key={group}>
+        {mobileMoreGroups.map(([group,items]) => <div key={group}>
           <h3>{group}</h3><div className="menu-grid">{items.map(([label,Icon]) =>
             <button key={label} aria-current={page===label?'page':undefined} onClick={() => navigate(label)}>
               <Icon size={21}/>{label==='Purchasing power'?'Credit':label}</button>)}</div>

@@ -133,6 +133,10 @@
   .payment-preview small { font-size: 10px; }
   .payment-preview b { margin-left: auto; }
 }
+@media (max-width: 380px) {
+  .home-links { gap: 6px; }
+  .home-links button { font-size: 11px; letter-spacing: -.2px; }
+}
 @media (max-width: 435px) {
   .today-strip.long-amounts { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .today-strip.long-amounts > * { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
