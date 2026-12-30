@@ -1,7 +1,7 @@
 import { useWorkspaceRoute, visit } from './navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PiggyBank, BarChart3, Ellipsis, LayoutDashboard, ReceiptText, Plus, Repeat2, Trophy, Wallet, WalletCards } from 'lucide-react';
+import { PiggyBank, BarChart3, LayoutDashboard, ReceiptText, Plus, Repeat2, Trophy, Wallet, WalletCards } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, ConfirmAction, EntryForm, Modal, StatusPopup } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
@@ -37,9 +37,7 @@ const groups = [
   ['Payments',[pages[3],pages[6]]],
   ['Planning',[pages[4],['Savings',PiggyBank],pages[5]]],
 ];
-const mobilePages = [pages[0],pages[3],pages[2]];
-const mobileMoreGroups = [['Payments',[pages[1],pages[6]]],groups[2]];
-const morePages = mobileMoreGroups.flatMap(([,items]) => items);
+const mobilePages = [pages[0],pages[3],pages[2],pages[1]];
 const tableFor = { expense:'expenses', bill:'bills', loan:'loans', settings:'settings' };
 
 function assuranceKey(session) {
@@ -277,18 +275,7 @@ function App() {
         <button className={page===target?'active':''}
           aria-current={page===target?'page':undefined} onClick={() => navigate(target)}><Icon size={22}/><span>{target==='Overview'?'Home':target==='Fixed bills'?'Bills':target}</span></button>
       </React.Fragment>)}
-      <button aria-haspopup="dialog" aria-expanded={modal?.type==='more'} className={morePages.some(([p])=>p===page)?'active':''} onClick={() => action('more')}>
-        <Ellipsis size={23}/><span>More</span></button>
     </nav>
-    {modal?.type === 'more' && <Modal title="More" onClose={close}>
-      <nav className="more-links" aria-label="More pages">
-        {mobileMoreGroups.map(([group,items]) => <div key={group}>
-          <h3>{group}</h3><div className="menu-grid">{items.map(([label,Icon]) =>
-            <button key={label} aria-current={page===label?'page':undefined} onClick={() => navigate(label)}>
-              <Icon size={21}/>{label==='Purchasing power'?'Credit':label}</button>)}</div>
-        </div>)}
-      </nav>
-    </Modal>}
     {modal && modal.type === 'categories' && <Modal title="Manage categories" onClose={close}>
       <CategoryManager categories={data.categories} expenses={data.expenses} busy={busy} onChange={(method,values,id) => mutate('categories',method,values,id)}/></Modal>}
     {modal && tableFor[modal.type] && <Modal title={modal.item?'Edit ' + modal.type:modal.type==='settings'?'Financial settings':'Add ' + modal.type} onClose={close}>

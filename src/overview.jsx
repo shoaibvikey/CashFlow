@@ -175,7 +175,7 @@ export function Overview({ data, onAction, navigate, name, preferences }) {
         </button>
       </section>
       <nav className="home-links phone-only" aria-label="Quick links">
-        {[[ReceiptText,'Transactions','Transactions'],[WalletCards,'Credit','Purchasing power'],[PiggyBank,'Savings','Savings'],[Target,'Budget','Budget'],[Trophy,'Challenges','Challenges']].map(([Icon,label,target]) =>
+        {[[WalletCards,'Credit','Purchasing power'],[PiggyBank,'Savings','Savings'],[Target,'Budget','Budget'],[Trophy,'Challenges','Challenges']].map(([Icon,label,target]) =>
           <button key={label} onClick={() => navigate(target)}><span className="home-link-icon"><Icon size={21}/></span><span className="home-link-label">{label}</span></button>)}
       </nav>
       <SpendingChart expenses={data.expenses} currency={currency} today={today} hideOnPhone={hidden.includes('weekly')}/>
