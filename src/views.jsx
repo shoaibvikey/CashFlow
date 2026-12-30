@@ -1,5 +1,5 @@
 import { useSection } from './navigation';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, ChevronDown, Landmark, Layers, Plus, Repeat2, Sparkles, Target } from 'lucide-react';
 import { displayDate, localDate, monthLabel } from './data';
 import { Empty, ExpenseList, Modal, money } from './components';
@@ -333,10 +333,13 @@ export function Reports({ data, onAction, navigate, saveSettings, busy }) {
     </Modal>}
   </>;
 }
-export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
+export function FixedBills({ data, onAction, saveSettings, busy, navigate, fixedAddRequested, onFixedAddHandled }) {
   const month = localDate().slice(0,7), currency = data.settings.currency, t = totals(data,month);
   const [tab,setTab] = useSection('bills',t.flow.obligations.length || t.flow.statements.length ? 'due' : 'bills'), [selectedLoan,setSelectedLoan] = useState(null);
   const [chooseAdd,setChooseAdd] = useState(false), [addBorrowing,setAddBorrowing] = useState(false);
+  useEffect(() => {
+    if (fixedAddRequested) { setChooseAdd(true); onFixedAddHandled?.(); }
+  },[fixedAddRequested,onFixedAddHandled]);
   const closeChooser = useCallback(() => setChooseAdd(false), []);
   const borrowingOpened = useCallback(() => setAddBorrowing(false), []);
   function chooseType(type) {
@@ -349,7 +352,7 @@ export function FixedBills({ data, onAction, saveSettings, busy, navigate }) {
   const progress = loan && loanProgress(loan,month);
   return <>
     <div className="page-heading"><h1>Fixed bills</h1>
-      <button className="primary fixed-add-button" aria-label="Add fixed payment" onClick={() => setChooseAdd(true)}><Plus size={21}/></button></div>
+      <button className="primary fixed-add-button desktop-only" aria-label="Add fixed payment" onClick={() => setChooseAdd(true)}><Plus size={21}/></button></div>
     <div className="metrics fixed-metrics"><Metric icon={CreditCard} tone="violet" label="Recurring bills" value={money(sum(t.flow.obligations.filter(row => row.type==='bill')),currency)} detail={t.dueBills.length + ' recurring bills'}/>
       <Metric icon={Landmark} tone="blue" label="Monthly EMIs" value={money(sum(t.activeLoans),currency)} detail={t.activeLoans.length + ' active loans'}/>
       <Metric icon={HandCoins} tone="teal" label="Borrowings due" value={money(sum(t.borrowings),currency)} detail={t.borrowings.length + ' repayments'}/></div>
