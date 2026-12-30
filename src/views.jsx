@@ -49,9 +49,7 @@ export function Expenses({ data, onAction }) {
   const list = data.expenses.filter(e => (!month || e.date.startsWith(month)) && (!category || e.category_id === category))
     .sort((a,b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''));
   return <>
-    <div className="page-heading"><h1>Transactions</h1>
-      <button className="secondary" onClick={() => onAction('categories')}><Layers size={17}/> Categories</button>
-    </div>
+    <div className="page-heading"><h1>Transactions</h1></div>
     <section className="panel transaction-workspace">
       <div className="transaction-filters" role="group" aria-label="Transaction filters">
         <label className="filter-control"><CalendarDays size={17}/><span>{month ? monthLabel(month) : 'All months'}</span><ChevronDown size={15}/>

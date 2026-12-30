@@ -7,7 +7,7 @@ import { InstallButton } from './install';
 const accents = ['#6554d9','#2563b8','#167c72','#a33c75','#a25817'];
 const cardOptions = [['bills','Upcoming payments'],['goals','Savings goals'],['weekly','Spending chart'],['recent','Recent expenses']];
 
-export function Profile({ data, preferences, name, saveSettings, saveFinancialSettings, busy, onAction, navigate, demo, signOut }) {
+export function Settings({ data, preferences, name, saveSettings, saveFinancialSettings, busy, onAction, demo, signOut }) {
   const [draft,updateDraft] = useState(() => ({displayName:preferences.displayName || name, theme:preferences.theme || 'light',
     accent:preferences.accent || accents[0], favoriteCategories:preferences.favoriteCategories || [],
     hiddenCards:preferences.hiddenCards || []}));
@@ -24,7 +24,7 @@ export function Profile({ data, preferences, name, saveSettings, saveFinancialSe
     catch (err) { setError(err.message || 'Could not save preferences.'); }
   }
   return <>
-    <div className="page-heading"><div><h1>Profile</h1></div></div>
+    <div className="page-heading"><h1>Settings</h1></div>
     <form onSubmit={save} className="personal-form profile-grid">
       <section className="panel profile-card profile-appearance">
       <div className="panel-heading"><div><h2>Appearance</h2></div><SlidersHorizontal size={21}/></div>
@@ -51,8 +51,8 @@ export function Profile({ data, preferences, name, saveSettings, saveFinancialSe
       </div>
     </form>
     <FinancialSettings settings={data.settings} preferences={preferences} save={saveFinancialSettings} busy={busy}/>
-    <section className="panel spaced profile-links"><h2>Workspace settings</h2>
-      <button onClick={() => navigate('Fixed bills')}><CalendarDays size={19}/> Fixed bills & loans <ChevronRight size={18}/></button>
+    <section className="panel spaced profile-links"><h2>Setup</h2>
+      <button onClick={() => onAction('income')}><CalendarDays size={19}/> Income <ChevronRight size={18}/></button>
       <button onClick={() => onAction('categories')}><SlidersHorizontal size={19}/> Manage categories <ChevronRight size={18}/></button>
       {!demo && <button onClick={() => onAction('mfa')}><ShieldCheck size={19}/> Two-factor security <ChevronRight size={18}/></button>}
       <InstallButton/>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CalendarDays, ChevronRight, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, WalletCards, Wallet } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, Ellipsis, Eye, EyeOff, ReceiptText, Repeat2, Target, PiggyBank, WalletCards, Wallet } from 'lucide-react';
 import { Empty, ExpenseList, LinkButton, money } from './components';
 import { dateOffset, displayDate, localDate, monthLabel } from './data';
 import { sum, totals } from './views';
@@ -141,7 +141,7 @@ function Breakdown({groups, spent, currency, navigate}) {
   </section>;
 }
 
-export function Overview({ data, onAction, navigate, name, initials, preferences }) {
+export function Overview({ data, onAction, navigate, name, preferences }) {
   const today = localDate(), currency = data.settings.currency;
   const t = totals(data,today.slice(0,7));
   const daily = sum(t.flow.cashExpenses.filter(e => e.date === today)) + sum(t.flow.repayments.filter(e => e.date === today));
@@ -159,9 +159,9 @@ export function Overview({ data, onAction, navigate, name, initials, preferences
       <h1 className="desktop-only">Overview</h1>
       <div className="mobile-greeting phone-only"><h1>{name==='Demo workspace' ? 'Overview' : 'Hi, ' + name.split(' ')[0]}</h1>
         <time dateTime={today}>{displayDate(today,{weekday:'long', day:'numeric',month:'long'})}</time></div>
-      <button className="avatar phone-only" aria-label="Profile" onClick={() => navigate('Profile')}>{initials}</button>
-      <div className="overview-actions desktop-only">
-        <time dateTime={today}><CalendarDays size={16}/>{displayDate(today,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time>
+      <div className="overview-actions">
+        <time className="desktop-only" dateTime={today}><CalendarDays size={16}/>{displayDate(today,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time>
+        <button className="secondary home-settings-button" aria-label="Settings" onClick={() => navigate('Settings')}><Ellipsis size={20}/><span>Settings</span></button>
       </div>
     </div>
     <div className="dashboard">

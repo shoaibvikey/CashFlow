@@ -52,7 +52,7 @@ function Content({ page }) {
     case 'Transactions': return <div className="skeleton-pair skeleton-expenses"><ListPanel count={7}/><ListPanel count={5}/></div>;
     case 'Fixed bills': return <><Summary count={2}/><ListPanel count={3}/><ListPanel count={2}/></>;
     case 'Budget': return <><Balance/><div className="skeleton-pair"><ListPanel count={2}/><ListPanel count={3}/></div></>;
-    case 'Profile': return <><div className="skeleton-pair"><ListPanel/><ListPanel/></div><ListPanel count={2}/></>;
+    case 'Settings': return <><div className="skeleton-pair"><ListPanel/><ListPanel/></div><ListPanel count={2}/></>;
     default: return <ListPanel count={3}/>;
   }
 }
