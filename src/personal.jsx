@@ -7,7 +7,7 @@ import { InstallButton } from './install';
 const accents = ['#6554d9','#2563b8','#167c72','#a33c75','#a25817'];
 const cardOptions = [['bills','Upcoming payments'],['goals','Savings goals'],['weekly','Spending chart'],['recent','Recent expenses']];
 
-export function Profile({ data, preferences, name, saveSettings, busy, onAction, navigate, demo, signOut }) {
+export function Profile({ data, preferences, name, saveSettings, saveFinancialSettings, busy, onAction, navigate, demo, signOut }) {
   const [draft,updateDraft] = useState(() => ({displayName:preferences.displayName || name, theme:preferences.theme || 'light',
     accent:preferences.accent || accents[0], favoriteCategories:preferences.favoriteCategories || [],
     hiddenCards:preferences.hiddenCards || []}));
@@ -50,15 +50,35 @@ export function Profile({ data, preferences, name, saveSettings, busy, onAction,
       <button className="primary" disabled={busy}><Check size={17}/> Save preferences</button>
       </div>
     </form>
+    <FinancialSettings settings={data.settings} preferences={preferences} save={saveFinancialSettings} busy={busy}/>
     <section className="panel spaced profile-links"><h2>Workspace settings</h2>
       <button onClick={() => navigate('Fixed bills')}><CalendarDays size={19}/> Fixed bills & loans <ChevronRight size={18}/></button>
-      <button onClick={() => onAction('settings')}><Wallet size={19}/> Financial settings <ChevronRight size={18}/></button>
       <button onClick={() => onAction('categories')}><SlidersHorizontal size={19}/> Manage categories <ChevronRight size={18}/></button>
       {!demo && <button onClick={() => onAction('mfa')}><ShieldCheck size={19}/> Two-factor security <ChevronRight size={18}/></button>}
       <InstallButton/>
       <button onClick={signOut}><LogOut size={19}/>{demo?'Go to sign in':'Sign out'} <ChevronRight size={18}/></button>
     </section>
   </>;
+}
+
+function FinancialSettings({ settings, preferences, save, busy }) {
+  const [error,setError] = useState('');
+  async function submit(e) {
+    e.preventDefault(); setError('');
+    const fields = new FormData(e.currentTarget);
+    const values = {currency:String(fields.get('currency'))};
+    if (fields.has('salary')) values.salary = Number(fields.get('salary'));
+    try { await save(values); } catch (err) { setError(err.message || 'Could not save financial settings.'); }
+  }
+  return <section className="panel spaced financial-settings"><h2><Wallet size={19}/> Financial settings</h2>
+    <form className="entry-form" onSubmit={submit}>
+      {preferences.worksShifts !== true && <label>Fixed monthly salary<input name="salary" type="number" min="0" max="999999999999" step="0.01" required defaultValue={settings.salary}/></label>}
+      <label>Currency<select name="currency" defaultValue={settings.currency}>{['INR','USD','EUR','GBP','AED'].map(c => <option key={c}>{c}</option>)}</select></label>
+      <p className="form-hint">Changing currency changes the display unit. It does not convert amounts.</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="primary" disabled={busy}><Check size={17}/> Save financial settings</button>
+    </form>
+  </section>;
 }
 
 export function Goals({ data, saveSettings, busy }) {

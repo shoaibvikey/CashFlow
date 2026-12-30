@@ -1,7 +1,7 @@
 import { useWorkspaceRoute, visit } from './navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Layers, PiggyBank, CalendarDays, BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, Settings2, ShieldCheck, Trophy, UserRound, Wallet, WalletCards, X } from 'lucide-react';
+import { Layers, PiggyBank, CalendarDays, BarChart3, ChevronDown, ChevronRight, Ellipsis, LayoutDashboard, ReceiptText, LogOut, Plus, Repeat2, ShieldCheck, Trophy, UserRound, Wallet, WalletCards, X } from 'lucide-react';
 import { changeData, emptyData, loadData, supabase } from './data';
 import { Brand, CategoryManager, ConfirmAction, EntryForm, Modal, StatusPopup } from './components';
 import { AuthScreen, MfaChallenge, MfaSettings } from './auth';
@@ -182,6 +182,14 @@ function App() {
     catch (error) { notify(error.message || 'Could not complete the action.','error'); if (table === 'categories' && method === 'delete') setReload(n => n+1); throw error; }
     finally { setBusy(false); }
   }
+  async function saveFinancialSettings(values) {
+    if (preferences.worksShifts === false && 'salary' in values) {
+      const month = localDate().slice(0,7);
+      return mutate('settings','update',{...values,preferences:{...preferences,
+        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:{base:values.salary,allowance:0,confirmed:true}}}});
+    }
+    return mutate('settings','update',values);
+  }
   async function save(values) {
     const {type,item} = modal;
     if (type === 'bill') {
@@ -213,10 +221,8 @@ function App() {
       const prefs = next.settings.preferences || {};
       await mutate('settings','update',{preferences:{...prefs,
         loanCreditAccounts:{...(prefs.loanCreditAccounts || {}),[savedLoan.id]:loanCreditAccountId || ''}}});
-    } else if (type === 'settings' && preferences.worksShifts === false && 'salary' in values) {
-      const month = localDate().slice(0,7);
-      await mutate('settings','update',{...values,preferences:{...preferences,
-        monthlyIncome:{...(preferences.monthlyIncome || {}),[month]:{base:values.salary,allowance:0,confirmed:true}}}});
+    } else if (type === 'settings') {
+      await saveFinancialSettings(values);
     } else {
       await mutate(tableFor[type],item?'update':'insert',values,item?.id);
     }
@@ -241,7 +247,7 @@ function App() {
   if (!demo && (gate === 'loading' || verifiedKey.current !== sessionKey)) return <SkeletonShell page={page}/>;
   const name = preferences.displayName || (demo ? 'Demo workspace' : user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Account');
   const initials = name.split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
-  const props = {entry,data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
+  const props = {entry,data,onAction:action,navigate,name,initials,preferences,busy,demo,signOut,saveFinancialSettings,saveSettings: values => mutate('settings','update',values),onQuickAdd: values => mutate('expenses','insert',values)};
   const views = {Overview:Overview, Transactions:Expenses, Reports:Reports, 'Fixed bills':FixedBills, Budget:Budget, Savings:Budget, Challenges:Challenges, 'Purchasing power':PurchasingPower, Profile:Profile};
   const View = views[page];
   return <div className="app-shell">
@@ -253,7 +259,6 @@ function App() {
           <h2>{group}</h2>{items.map(([label,Icon]) =>
           <button className={'nav-item' + (page===label?' active':'')} key={label} onClick={() => navigate(label)} aria-current={page===label?'page':undefined}><Icon size={20}/>{label}</button>)}</div>)}</nav>
       </div>
-      <button className="nav-item sidebar-settings" onClick={() => action('settings')}><Settings2 size={20}/>Financial settings</button>
       <div className="sidebar-footer" onKeyDown={e => { if (e.key === 'Escape') {setAccount(false); e.currentTarget.querySelector('button').focus();} }}
         onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setAccount(false); }}>
         <button className="account-button" onClick={() => setAccount(account==='side'?false:'side')} aria-expanded={account==='side'}>
@@ -286,7 +291,7 @@ function App() {
         </div>)}
         <h3>Setup</h3>
         {[[UserRound,'Profile',() => navigate('Profile')],[CalendarDays,'Income',() => action('income')],
-          [Layers,'Categories',() => action('categories')],[Settings2,'Financial settings',() => action('settings')]].map(([Icon,label,open]) =>
+          [Layers,'Categories',() => action('categories')]].map(([Icon,label,open]) =>
           <button key={label} onClick={open}><Icon size={19}/>{label}<ChevronRight size={16}/></button>)}
       </nav>
     </Modal>}

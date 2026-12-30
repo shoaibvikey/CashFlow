@@ -1,6 +1,6 @@
 import { useSection } from './navigation';
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, ChevronDown, Landmark, Layers, Plus, Repeat2, Settings2, Sparkles, Target } from 'lucide-react';
+import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard, HandCoins, CalendarDays, ChevronDown, Landmark, Layers, Plus, Repeat2, Sparkles, Target } from 'lucide-react';
 import { displayDate, localDate, monthLabel } from './data';
 import { Empty, ExpenseList, Modal, money } from './components';
 import { Goals } from './personal';
@@ -272,8 +272,7 @@ export function Reports({ data, onAction, navigate, saveSettings, busy }) {
     setSelected('');
   }
   return <>
-    <div className="page-heading reports-heading"><h1>Reports</h1>
-      <button className="secondary desktop-only" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button></div>
+    <div className="page-heading reports-heading"><h1>Reports</h1></div>
     <div className="report-controls">
       <div className="segmented report-switch" role="group" aria-label="Report type">
         {['Cash flow','Spending','Payments'].map(label => <button key={label} aria-pressed={section===label}
@@ -395,7 +394,7 @@ export function Budget({ data, onAction, saveSettings, busy, savingsOnly, naviga
   const buckets = [['Needs',.5,'#7561df'],['Wants',.3,'#ee9a4e'],['Savings',.2,'#4da6a0']];
   return <>
     <div className="page-heading budget-heading"><h1>Budget</h1>
-      <div className="inline-actions"><button className="secondary desktop-only" onClick={() => onAction('settings')}><Settings2 size={17}/> Settings</button>
+      <div className="inline-actions">
       <button className="primary" onClick={() => onAction('income')}>Edit income</button></div></div>
     <div className="budget-columns">
     <section className="panel income"><div className="panel-heading"><div><h2>Monthly income</h2></div><CircleDollarSign size={22}/></div>

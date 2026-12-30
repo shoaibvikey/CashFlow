@@ -3,7 +3,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .nav-item:hover, .account-button:hover { background: var(--canvas); color: var(--ink); }
 .sidebar .nav-item.active, .avatar { color: var(--purple-dark); background: var(--soft); }
 .nav-item.active svg { stroke-width: 2.3; }
-.sidebar-settings { margin: 10px 16px 16px; }
 .panel, .metric-card { background: var(--surface); border-radius: var(--radius); padding: var(--pad); box-shadow: 0 2px 5px #1c234104; }
 .panel-heading > svg { color: var(--purple-dark); }
 .spaced { margin-top: var(--gap); }
@@ -122,7 +121,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
   .sidebar-brand { padding: 0 16px; }
   .sidebar .brand { font-size: 23px; gap: 8px; }
   .sidebar-scroll { padding: 12px 10px; }
-  .sidebar-settings { margin-inline: 10px; }
   .nav-item { font-size: 13px; gap: 10px; }
   .account-info small { font-size: 11px; }
   .budget-columns, .bill-columns { grid-template-columns: minmax(0,1fr); }

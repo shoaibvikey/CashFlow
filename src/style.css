@@ -220,6 +220,9 @@ h1 { font-size: clamp(29px,2.6vw,36px); line-height: 1.1; letter-spacing: -.048e
 .profile-save { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; }
 .profile-links { max-width: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
 .profile-links h2 { grid-column: 1 / -1; }
+.financial-settings h2 { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.financial-settings .entry-form { max-width: 640px; }
+.financial-settings .entry-form .primary { justify-self: start; }
 @media (max-width: 900px) {
   .personal-form.profile-grid, .profile-links { grid-template-columns: minmax(0,1fr); }
   .profile-save { justify-content: flex-start; }
